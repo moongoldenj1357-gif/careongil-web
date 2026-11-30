@@ -149,6 +149,11 @@ footer p{margin:4px 0}
 @media (prefers-reduced-motion:reduce){.btn.more.hint{animation:none}}
 .bizcard{display:flex;align-items:center;gap:12px;margin-top:20px;padding:14px 16px;border:1.5px solid var(--warm);border-radius:14px;background:var(--warm-soft);color:var(--ink);text-decoration:none}
 .bizcard[hidden]{display:none}
+.toolline{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 13px;border:1px solid var(--line,#e4e0d6);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;font-size:.92rem}
+.toolline[hidden]{display:none}
+.toolline b{color:var(--ink)}
+.toolline .tl-go{margin-left:auto;flex:none;color:var(--sub);font-weight:700;white-space:nowrap}
+.toolline:hover .tl-go{text-decoration:underline}
 .bizcard .bz-ic{font-size:1.6rem}
 .bizcard .bz-tx{flex:1;display:flex;flex-direction:column;gap:2px}
 .bizcard .bz-tx small{color:var(--sub);font-size:.84rem}
@@ -210,6 +215,7 @@ footer p{margin:4px 0}
   <div class="meta"><h2 id="count">지역을 고르신 뒤 찾기를 눌러 주시면 됩니다</h2><span class="muted" id="hint"></span>
     <span class="seg"><button type="button" id="vList" aria-pressed="true">목록</button><button type="button" id="vMap" aria-pressed="false">지도</button></span></div>
   <div id="mapBox" hidden></div>
+  <a class="toolline" id="toolLine" href="/tool" hidden></a>
   <div class="list" id="list"></div>
   <div class="pager" id="pager"></div>
   <a class="bizcard" id="bizLink" href="/biz" hidden>
@@ -519,6 +525,25 @@ function card(r) {
       <button class="btn ${isFav(r.id) ? "fav-on" : ""}" type="button" data-fav="${r.id}">${favLabel(isFav(r.id))}</button>
     </div></article>`;
 }
+// 집에서 모시는 분(재가)께 복지용구 사업소 안내 한 줄. 요양원만 찾을 때는 띄우지 않음(입소 중에는 복지용구 급여를 못 씀)
+const toolCache = new Map();
+async function toolLine() {
+  const el = $("#toolLine");
+  const home = ["daycare","short","visit_care","visit_bath","visit_nurse"];
+  const show = state.sido && (!state.kinds.length || state.kinds.some((k) => home.includes(k)));
+  if (!show) { el.hidden = true; return; }
+  const key = state.sido + "-" + (state.sgg || "");
+  try {
+    if (!toolCache.has(key)) toolCache.set(key, (await api({ sido: state.sido, ...(state.sgg ? { sgg: state.sgg } : {}), kind: "tool", page: 1 })).total || 0);
+  } catch { el.hidden = true; return; }
+  if (key !== state.sido + "-" + (state.sgg || "")) return;
+  const n = toolCache.get(key), area = state.sgg ? "이 지역" : "이 시·도";
+  el.href = "/tool/" + state.sido + (state.sgg && n ? "/" + state.sgg : "");
+  el.innerHTML = n
+    ? `<span aria-hidden="true">🦽</span><span>${area} <b>복지용구 사업소 ${num(n)}곳</b> · 전동침대·휠체어를 본인부담 15%로</span><span class="tl-go">보기 ›</span>`
+    : `<span aria-hidden="true">🦽</span><span>이 지역에는 복지용구 사업소가 없습니다 · <b>가까운 시·군·구</b>에서 찾아보세요</span><span class="tl-go">보기 ›</span>`;
+  el.hidden = false;
+}
 async function search(scroll) {
   toUrl();
   if (!state.sido && state.q.length < 2) { $("#count").textContent = "시·도를 고르시거나 기관 이름을 2글자 이상 넣어 주시면 됩니다"; return; }
@@ -536,6 +561,7 @@ async function search(scroll) {
     j.rows.forEach((r) => rowCache.set(r.id, r));
     if (state.sido) { const bk = state.kinds.find((k) => ["daycare","home","short","visit_care","visit_bath","visit_nurse"].includes(k)) || "daycare";
       $("#bizLink").href = "/biz?" + new URLSearchParams({ sido: state.sido, ...(state.sgg ? { sgg: state.sgg } : {}), kind: bk }); const bc = $("#bizLink"); if (bc.hidden) { bc.hidden = false; bc.classList.add("hint"); } }
+    toolLine();
     $("#list").innerHTML = j.rows.length ? j.rows.map(card).join("") : `<div class="empty">조건에 맞는 기관이 없습니다. 종류나 지역을 넓혀서 찾아보실 수 있습니다.</div>`;
     if (!window._hinted) { const m = $("#list .btn.more"); if (m) { m.classList.add("hint"); window._hinted = true; } }
     if (j.pages > 1) $("#pager").innerHTML =
