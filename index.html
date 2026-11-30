@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="케어온길 — 부모님 돌봄, 가까운 장기요양기관 찾기">
 <meta property="og:locale" content="ko_KR">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"케어온길","alternateName":"careongil","url":"https://www.careongil.kr/","logo":"https://www.careongil.kr/og.png","sameAs":["https://blog.naver.com/careongil","https://cafe.naver.com/yoyangdata24"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"케어온길","alternateName":"careongil","url":"https://www.careongil.kr/","logo":"https://www.careongil.kr/og.png","sameAs":["https://blog.naver.com/careongil","https://cafe.naver.com/yoyangdata24","https://www.youtube.com/@careongil"]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"케어온길","alternateName":"케어온길 장기요양기관 찾기","url":"https://www.careongil.kr/"}</script>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2f6b4f">
@@ -37,6 +37,7 @@ button,select,input{font:inherit;color:inherit}
 .wrap{max-width:960px;margin:0 auto;padding:0 16px}
 header{background:var(--main);color:#fff;padding:22px 0 64px}
 .logo{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin:0}
+.sidonav{margin:28px auto 8px;font-size:.92rem;color:var(--sub)}.sidonav h2{font-size:1rem;margin:0 0 6px;color:var(--ink)}.sidonav a{color:inherit;white-space:nowrap}
 .logo .lt{font-weight:inherit}.logo span{color:#f3c99a}
 .logo{display:flex;align-items:center;gap:8px}.logo .mark{width:34px;height:34px;flex:none}
 .tag{margin:6px 0 0;opacity:.9}
@@ -186,7 +187,7 @@ footer p{margin:4px 0}
 <body>
 <header>
   <div class="wrap">
-    <p class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="40" r="17" fill="#f5a35c"/><path d="M14 52 C 14 72, 30 84, 50 84 C 70 84, 86 72, 86 52" fill="none" stroke="#f3e2c7" stroke-width="14" stroke-linecap="round"/></svg><b class="lt">케어<span>온</span>길</b></p>
+    <h1 class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="40" r="17" fill="#f5a35c"/><path d="M14 52 C 14 72, 30 84, 50 84 C 70 84, 86 72, 86 52" fill="none" stroke="#f3e2c7" stroke-width="14" stroke-linecap="round"/></svg><b class="lt">케어<span>온</span>길</b></h1>
     <p class="tag">부모님 돌봄, 가까운 장기요양기관을 쉽게 찾고 비교해 보실 수 있습니다</p>
     <nav id="nav"><button type="button" data-p="find" aria-current="page">기관 찾기</button><button type="button" data-p="guide">이용 안내 · 등급</button><button type="button" data-p="calc">비용 계산기</button><button type="button" data-p="fav">☆ 관심 기관<b id="favN"></b></button><span class="side"><a class="yt" href="https://www.youtube.com/@careongil" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>케어온길 TV</a><a class="yt silv" href="/silver">🏡 실버타운·양로원</a></span></nav>
   </div>
@@ -391,6 +392,7 @@ footer p{margin:4px 0}
 
 <dialog id="dlg"><div class="dlg-h"><h3 id="dlgT"></h3><button class="x" type="button" aria-label="닫기" onclick="dlg.close()">×</button></div><div class="dlg-b" id="dlgB"></div></dialog>
 
+<nav class="sidonav wrap" aria-label="지역별 현황"><h2>지역별 요양원·주야간보호·방문요양 현황</h2><p><a href="/area/11">서울</a> · <a href="/area/41">경기</a> · <a href="/area/28">인천</a> · <a href="/area/26">부산</a> · <a href="/area/27">대구</a> · <a href="/area/30">대전</a> · <a href="/area/31">울산</a> · <a href="/area/36">세종</a> · <a href="/area/12">광주·전남</a> · <a href="/area/51">강원</a> · <a href="/area/43">충북</a> · <a href="/area/44">충남</a> · <a href="/area/52">전북</a> · <a href="/area/47">경북</a> · <a href="/area/48">경남</a> · <a href="/area/50">제주</a></p></nav>
 <footer><div class="wrap">
   <p>자료: 국민건강보험공단 장기요양기관 정보(공공데이터포털). 정원·현원·대기 인원은 공단에 신고된 값이라 실제와 다를 수 있으니 기관에 전화로 확인해 보시길 권해 드립니다.</p>
   <p><a class="bizfoot" href="/biz">🏢 기관 운영·창업 정보 — 케어온길 비즈 ›</a></p>
