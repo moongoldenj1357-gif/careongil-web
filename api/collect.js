@@ -2,11 +2,12 @@
 //  ?code=관리자코드&mode=list    → 전국 목록(모든 유형) 한 바퀴 (이어하기)
 //  ?code=관리자코드&mode=detail  → 상세가 없거나 30일 지난 기관부터 채움 (하루 9,000번 안쪽)
 //  ?code=관리자코드&mode=status  → 진행 상황
+//  ?code=관리자코드&mode=hosp    → 요양병원(심평원): 하루 한 번 목록 → 상세(병상·진료과목·평가)가 없거나 30일 지난 곳부터
 //  ?code=관리자코드&mode=hprobe  → 심평원(요양병원) API 응답 항목 확인용 (저장 안 함)
 //  ?code=관리자코드&mode=geo     → 주소 → 좌표(카카오) 채우기. 좌표 없는 기관부터, 하루 GEO_DAILY(기본 30,000)번 안쪽
 import { SIDOS, PRIORITY, STAY, listPage, detail } from "../lib/ltc.js";
 import { geocode } from "../lib/kakao.js";
-import { probe as hiraProbe } from "../lib/hira.js";
+import { probe as hiraProbe, regionMatcher, hospListPage, hospBasisRow, hospDetail } from "../lib/hira.js";
 export const config = { maxDuration: 60 };
 const SB_URL = (process.env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 const SB_KEY = process.env.SUPABASE_SECRET_KEY ?? "";
@@ -89,6 +90,44 @@ export default async function handler(req, res) {
       await setState("detail", d);
       return res.status(200).json({ 상세: worked ? "채우는 중" : "채울 기관 없음", 이번에: worked, ...d });
     }
+    if (q.mode === "hosp") {
+      let h = await getState("hosp"); if (h.day !== today() || q.reset === "1") h = { day: today(), page: 1, listDone: false, listed: 0, noRegion: 0, done: 0, errors: 0 };
+      // 1) 목록 (하루 한 번, 300개씩 쪽 단위로 이어서)
+      if (!h.listDone) {
+        const match = regionMatcher(await sb("GET", "sgg_names?select=sido_cd,sgg_cd,sgg_nm"));
+        while (left() > 15000 && !h.listDone) {
+          let pg; try { pg = await hospListPage(h.page); } catch (e) { h.lastErr = e.message.slice(0, 120); break; }
+          const rows = pg.items.filter((o) => o.ykiho).map((o) => hospBasisRow(o, match, today()));
+          // 지역 이름으로 못 맞춘 곳은 좌표로 가장 가까운 장기요양기관의 지역을 씀
+          for (const r of rows.filter((x) => !x.sgg_cd && x.lat && x.lng)) {
+            const d = 0.03, near = await sb("GET", `ltc_insts?select=sido_cd,sgg_cd,lat,lng&lat=gte.${r.lat - d}&lat=lte.${r.lat + d}&lng=gte.${r.lng - d}&lng=lte.${r.lng + d}&limit=200`);
+            const best = near.sort((a, b) => ((a.lat - r.lat) ** 2 + (a.lng - r.lng) ** 2) - ((b.lat - r.lat) ** 2 + (b.lng - r.lng) ** 2))[0];
+            if (best) { r.sido_cd = best.sido_cd; r.sgg_cd = best.sgg_cd; }
+          }
+          h.noRegion += rows.filter((x) => !x.sgg_cd).length;
+          if (rows.length) await sb("POST", "ltc_hosps?on_conflict=ykiho", rows, { Prefer: "resolution=merge-duplicates,return=minimal" });
+          h.listed += rows.length;
+          if (!pg.items.length || h.listed >= pg.total) h.listDone = true; else h.page++;
+          await setState("hosp", h);
+        }
+      }
+      // 2) 상세 (한 번에 4곳씩 동시에)
+      const old = new Date(Date.now() - 30 * 864e5).toISOString();
+      let worked = 0;
+      while (h.listDone && left() > 12000) {
+        const rows = await sb("GET", `ltc_hosps?select=ykiho&or=(detail_at.is.null,detail_at.lt.${old})&order=detail_at.asc.nullsfirst&limit=4`);
+        if (!rows.length) break;
+        await Promise.all(rows.map(async ({ ykiho }) => {
+          let patch;
+          try { patch = await hospDetail(ykiho); h.done++; }
+          catch (e) { h.errors++; h.lastErr = e.message.slice(0, 120); patch = { detail_at: new Date(Date.now() - 29 * 864e5).toISOString() }; }   // 내일 다시
+          await sb("PATCH", `ltc_hosps?ykiho=eq.${encodeURIComponent(ykiho)}`, patch, { Prefer: "return=minimal" });
+        }));
+        worked += rows.length;
+      }
+      await setState("hosp", h);
+      return res.status(200).json({ 요양병원: !h.listDone ? "목록 받는 중" : worked ? "상세 채우는 중" : "채울 곳 없음", 이번에: worked, ...h });
+    }
     if (q.mode === "geo") {
       // 기관 주소의 좌표 ("가까운 순" 정렬용). 주소가 바뀌면 DB 트리거가 좌표를 비워 다시 채움
       let g = await getState("geo"); if (g.day !== today()) g = { day: today(), calls: 0, ok: 0, miss: 0 };
@@ -111,6 +150,6 @@ export default async function handler(req, res) {
       await setState("geo", g);
       return res.status(200).json({ 좌표: worked ? "채우는 중" : "채울 기관 없음", 이번에: worked, ...g });
     }
-    return res.status(400).json({ 오류: "mode=list | detail | status | geo" });
+    return res.status(400).json({ 오류: "mode=list | detail | status | geo | hosp | hprobe" });
   } catch (e) { return res.status(500).json({ 오류: e.message }); }
 }
