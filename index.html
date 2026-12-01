@@ -89,6 +89,7 @@ b.bad{color:var(--bad)}
 .addr{color:var(--sub);font-size:.92rem;margin:2px 0}
 .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 4px;text-align:center}
 .nums div{background:var(--bg);border-radius:10px;padding:8px 4px}
+.nums.n3{grid-template-columns:repeat(3,1fr)!important}
 .nums b{display:block;font-size:1.15rem}
 .nums small{color:var(--sub);font-size:.78rem}
 .nums .vac b{color:var(--main)}
@@ -119,6 +120,7 @@ table.kv th{width:30%;color:var(--sub);font-weight:500;white-space:nowrap}
 .note{background:var(--warm-soft);border-radius:10px;padding:10px 12px;font-size:.88rem;margin-top:14px}
 .gbtn{border:0;cursor:pointer;font:inherit;font-size:.78rem;font-weight:600}.gbtn:hover{filter:brightness(.95)}
 tr.hl td{background:#fff7e6;font-weight:600}
+.b.hg{background:#eef0f3;color:#46505a}.b.hg.g1{background:#2f6b4f;color:#fff}.b.hg.g2{background:#d8eadf;color:#245a40}.b.hg.g4{background:#f6e7d6;color:#8a5520}.b.hg.g5{background:#f5dcd7;color:#a33b2b}
 .b.g{background:#eef0f3;color:#46505a}.b.gA{background:#2f6b4f;color:#fff}.b.gB{background:#d8eadf;color:#245a40}.b.gD{background:#f6e7d6;color:#8a5520}.b.gE{background:#f5dcd7;color:#a33b2b}
 h4.sec{margin:20px 0 6px;font-size:1rem;color:var(--main)}
 ul.pg{margin:0;padding-left:18px}ul.pg li{margin:3px 0}
@@ -392,7 +394,7 @@ footer p{margin:4px 0}
 
 <dialog id="dlg"><div class="dlg-h"><h3 id="dlgT"></h3><button class="x" type="button" aria-label="닫기" onclick="dlg.close()">×</button></div><div class="dlg-b" id="dlgB"></div></dialog>
 
-<nav class="sidonav wrap" aria-label="지역별 현황"><h2>지역별 요양원·주야간보호·방문요양 현황</h2><p><a href="/area/11">서울</a> · <a href="/area/41">경기</a> · <a href="/area/28">인천</a> · <a href="/area/26">부산</a> · <a href="/area/27">대구</a> · <a href="/area/30">대전</a> · <a href="/area/31">울산</a> · <a href="/area/36">세종</a> · <a href="/area/12">광주·전남</a> · <a href="/area/51">강원</a> · <a href="/area/43">충북</a> · <a href="/area/44">충남</a> · <a href="/area/52">전북</a> · <a href="/area/47">경북</a> · <a href="/area/48">경남</a> · <a href="/area/50">제주</a></p></nav>
+<nav class="sidonav wrap" aria-label="지역별 현황"><h2>지역별 요양원·주야간보호·방문요양 현황</h2><p><a href="/area/11">서울</a> · <a href="/area/41">경기</a> · <a href="/area/28">인천</a> · <a href="/area/26">부산</a> · <a href="/area/27">대구</a> · <a href="/area/30">대전</a> · <a href="/area/31">울산</a> · <a href="/area/36">세종</a> · <a href="/area/12">광주·전남</a> · <a href="/area/51">강원</a> · <a href="/area/43">충북</a> · <a href="/area/44">충남</a> · <a href="/area/52">전북</a> · <a href="/area/47">경북</a> · <a href="/area/48">경남</a> · <a href="/area/50">제주</a></p><p><a href="/hosp">🏥 요양병원과 요양원, 무엇이 다른가요? · 전국 요양병원 찾기 ›</a></p></nav>
 <footer><div class="wrap">
   <p>자료: 국민건강보험공단 장기요양기관 정보(공공데이터포털). 정원·현원·대기 인원은 공단에 신고된 값이라 실제와 다를 수 있으니 기관에 전화로 확인해 보시길 권해 드립니다.</p>
   <p><a class="bizfoot" href="/biz">🏢 기관 운영·창업 정보 — 케어온길 비즈 ›</a></p>
@@ -405,7 +407,7 @@ footer p{margin:4px 0}
 </div></footer>
 
 <script>
-const KINDS = [["home","요양원"],["daycare","주야간보호"],["short","단기보호"],["visit_care","방문요양"],["visit_bath","방문목욕"],["visit_nurse","방문간호"]];
+const KINDS = [["home","요양원"],["daycare","주야간보호"],["short","단기보호"],["visit_care","방문요양"],["visit_bath","방문목욕"],["visit_nurse","방문간호"],["hosp","🏥 요양병원"]];
 const STAY = new Set(["home","daycare","short"]);  // 정원·현원이 있는 종류
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -431,7 +433,9 @@ function drawKinds() {
 }
 $("#kinds").addEventListener("click", (e) => {
   const k = e.target.dataset?.k; if (!k) return;
-  state.kinds = state.kinds.includes(k) ? state.kinds.filter((x) => x !== k) : [...state.kinds, k];
+  // 요양병원은 병원(건강보험)이라 장기요양기관과 섞지 않고 따로 찾음
+  if (k === "hosp") state.kinds = state.kinds.includes("hosp") ? [] : ["hosp"];
+  else state.kinds = state.kinds.includes(k) ? state.kinds.filter((x) => x !== k) : [...state.kinds.filter((x) => x !== "hosp"), k];
   drawKinds();
 });
 function drawSgg() {
@@ -509,7 +513,26 @@ const regionName = (r) => {
   const s = regions.find((x) => x.cd === r.sido_cd);
   return s?.sggs.find((g) => g.cd === r.sgg_cd)?.nm || s?.nm || "";
 };
+// 요양병원 카드 (건강보험심사평가원 자료) — 자세히 보기는 병원 페이지(/hosp/…)로
+const HG = { 1: "g1", 2: "g2", 3: "g3", 4: "g4", 5: "g5" };
+function hospCard(r) {
+  const gr = /^[1-5]$/.test(r.eval_grade || "") ? `<span class="b hg ${HG[r.eval_grade]}">적정성 평가 ${r.eval_grade}등급</span>` : r.eval_grade ? `<span class="b w">평가 ${esc(r.eval_grade)}</span>` : `<span class="b w">평가 결과 없음</span>`;
+  return `<article class="card">
+    <div class="badges"><span class="b">요양병원</span>${gr}</div>
+    <h3>${esc(r.name)}</h3>
+    <p class="addr">${state.sort === "near" && r.km != null ? `<b class="km">📍 ${kmTxt(r.km)}</b> ` : ""}${esc(r.addr || regionName(r))}</p>
+    <div class="nums n3">
+      <div><b>${num(r.beds_n)}</b><small>허가 병상</small></div>
+      <div><b>${num(r.dr_cnt)}</b><small>의사</small></div>
+      <div><b>${num(r.depts_n)}</b><small>진료과목</small></div></div>
+    <p class="muted">개설일 ${day(r.est_date)}</p>
+    <div class="acts">
+      <a class="btn pri more" href="/hosp/${encodeURIComponent(r.hid)}">자세히 보기 ›</a>
+      ${r.tel ? `<a class="btn" href="tel:${esc(r.tel)}">📞 ${esc(r.tel)}</a>` : ""}
+    </div></article>`;
+}
 function card(r) {
+  if (r.hosp) return hospCard(r);
   const picked = picks.includes(r.id);
   const nums = STAY.has(r.kind) && r.has_detail ? `<div class="nums">
       <div><b>${num(r.capacity)}</b><small>정원</small></div>
@@ -533,6 +556,11 @@ function card(r) {
 const toolCache = new Map();
 async function toolLine() {
   const el = $("#toolLine");
+  if (state.kinds.includes("hosp")) {
+    el.href = "/hosp";
+    el.innerHTML = `<span aria-hidden="true">🏥</span><span>요양병원은 의사·간호사가 있는 <b>병원(건강보험)</b>, 요양원은 <b>장기요양시설</b>입니다 · 차이와 비용</span><span class="tl-go">보기 ›</span>`;
+    el.hidden = false; return;
+  }
   const home = ["daycare","short","visit_care","visit_bath","visit_nurse"];
   const show = state.sido && (!state.kinds.length || state.kinds.some((k) => home.includes(k)));
   if (!show) { el.hidden = true; return; }
@@ -563,10 +591,11 @@ async function search(scroll) {
     $("#count").textContent = `${num(j.total)}곳`;
     $("#hint").textContent = j.total ? `${j.page} / ${j.pages}쪽${state.sort === "near" ? " · 내 위치에서 직선거리" : ""}` : "";
     j.rows.forEach((r) => rowCache.set(r.id, r));
-    if (state.sido) { const bk = state.kinds.find((k) => ["daycare","home","short","visit_care","visit_bath","visit_nurse"].includes(k)) || "daycare";
+    if (state.kinds.includes("hosp")) $("#bizLink").hidden = true;
+    else if (state.sido) { const bk = state.kinds.find((k) => ["daycare","home","short","visit_care","visit_bath","visit_nurse"].includes(k)) || "daycare";
       $("#bizLink").href = "/biz?" + new URLSearchParams({ sido: state.sido, ...(state.sgg ? { sgg: state.sgg } : {}), kind: bk }); const bc = $("#bizLink"); if (bc.hidden) { bc.hidden = false; bc.classList.add("hint"); } }
     toolLine();
-    $("#list").innerHTML = j.rows.length ? j.rows.map(card).join("") : `<div class="empty">조건에 맞는 기관이 없습니다. 종류나 지역을 넓혀서 찾아보실 수 있습니다.</div>`;
+    $("#list").innerHTML = j.rows.length ? j.rows.map(card).join("") : `<div class="empty">조건에 맞는 ${state.kinds.includes("hosp") ? "요양병원이" : "기관이"} 없습니다. 종류나 지역을 넓혀서 찾아보실 수 있습니다.</div>`;
     if (!window._hinted) { const m = $("#list .btn.more"); if (m) { m.classList.add("hint"); window._hinted = true; } }
     if (j.pages > 1) $("#pager").innerHTML =
       `<button class="btn" type="button" data-page="${j.page - 1}" ${j.page <= 1 ? "disabled" : ""}>‹ 이전</button>
@@ -771,6 +800,7 @@ function drawFavs() {
 }
 
 async function openDetail(id) {
+  if (String(id).startsWith("hosp-")) { location.href = "/hosp/" + encodeURIComponent(String(id).slice(5)); return; }
   show("불러오는 중…", "");
   try {
     const r = await api({ id });
@@ -1085,7 +1115,7 @@ async function drawBigMap(rows) {
       const pos = new k.maps.LatLng(p.lat, p.lng); bounds.extend(pos); n++;
       const mk = new k.maps.Marker({ map: bigMap, position: pos, title: r.name }); bigMarkers.push(mk);
       const ov = new k.maps.CustomOverlay({ position: pos, yAnchor: 1.6, content:
-        `<div class="mbub"><b>${esc(r.name)}</b>${r.eval_grade ? ` <span class="b g g${r.eval_grade}">기관평가 ${r.eval_grade}</span>` : ""}<br><span class="muted">${esc(r.kind_nm)}${r.capacity != null ? ` · 정원 ${r.capacity}` : ""}</span><br><button class="btn pri" type="button" data-detail="${r.id}">자세히 보기 ›</button></div>` });
+        `<div class="mbub"><b>${esc(r.name)}</b>${r.hosp ? (/^[1-5]$/.test(r.eval_grade || "") ? ` <span class="b hg g${r.eval_grade}">적정성 ${r.eval_grade}등급</span>` : "") : r.eval_grade ? ` <span class="b g g${r.eval_grade}">기관평가 ${r.eval_grade}</span>` : ""}<br><span class="muted">${esc(r.kind_nm)}${r.capacity != null ? ` · 정원 ${r.capacity}` : ""}${r.hosp && r.beds_n != null ? ` · 병상 ${r.beds_n}` : ""}</span><br><button class="btn pri" type="button" data-detail="${r.id}">자세히 보기 ›</button></div>` });
       k.maps.event.addListener(mk, "click", () => { if (open) open.setMap(null); ov.setMap(bigMap); open = ov; });
     }
     if (myPos) { const me = new k.maps.LatLng(myPos.lat, myPos.lng); bounds.extend(me);
