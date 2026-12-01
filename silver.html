@@ -60,13 +60,14 @@ select,input[type=search]{width:100%;padding:11px 12px;border:1px solid var(--li
 .btn.pri{background:var(--main);border-color:var(--main);color:#fff}
 .calc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:22px}
 .calc h2{margin:0 0 4px;font-size:1.15rem}.calc table{width:100%;border-collapse:collapse}
-.calc th,.calc td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:.93rem}
-.calc th{font-weight:600;color:var(--ink);width:44%}.calc th small{display:block;color:var(--sub);font-weight:400;font-size:.78rem}
-.calc input[type=number]{width:100%;padding:8px 8px;border:1px solid var(--line);border-radius:8px;text-align:right;background:#fff}
+.calc th,.calc td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:.93rem}
+.calc th{font-weight:600;color:var(--ink);width:40%}.calc th small{display:block;color:var(--sub);font-weight:400;font-size:.78rem}
+.calc input[type=number]{width:100%;padding:8px 5px;border:1px solid var(--line);border-radius:8px;text-align:right;background:#fff}
 .calc .hd td,.calc .hd th{background:var(--main-soft);font-weight:700;color:var(--main)}
 .calc .res td,.calc .res th{background:#fbf8f2}.calc .res b{color:var(--main);font-size:1.05rem}.calc .big b{font-size:1.2rem}
 .calc .tg{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.calc .tg label{font-size:.9rem;display:flex;align-items:center;gap:4px}
 .calc select.cfac{width:100%;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:700;color:var(--main)}.calc .cnote{font-size:.8rem;color:var(--sub);line-height:1.4}
+.calc table{table-layout:fixed}.calc .cin{display:flex;align-items:center;gap:4px}.calc .cin input{flex:1;min-width:0}.calc .cin i{font-style:normal;color:var(--sub);font-size:.75rem;white-space:nowrap}
 .calc .colB{display:none}.calc.two .colB{display:table-cell}
 
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;color:var(--sub)}
@@ -153,15 +154,15 @@ footer p{margin:6px 0}
     <table>
       <tr class="hd"><th>시설 <small>담은 시설을 고르시면 공개된 비용을 불러옵니다</small></th><td><select class="cfac" id="cA_fac"><option value="">시설 A (직접 입력)</option></select></td><td class="colB"><select class="cfac" id="cB_fac"><option value="">시설 B (직접 입력)</option></select></td></tr>
       <tr id="cNoteRow" style="display:none"><th>불러온 값 <small>공개 자료라 견적으로 고쳐 넣어 주세요</small></th><td id="cA_note" class="cnote"></td><td class="colB cnote" id="cB_note"></td></tr>
-      <tr><th>보증금 <small>만 원 · 퇴소 때 돌려받는 돈</small></th><td><input type="number" min="0" step="1000" id="cA_dep" value="30000"></td><td class="colB"><input type="number" min="0" step="1000" id="cB_dep" value="10000"></td></tr>
-      <tr><th>월 생활비·관리비 <small>만 원 · 1인 기준 견적</small></th><td><input type="number" min="0" step="10" id="cA_mon" value="180"></td><td class="colB"><input type="number" min="0" step="10" id="cB_mon" value="250"></td></tr>
-      <tr class="cCp"><th>2인 추가 생활비 <small>만 원 · 부부일 때 더 내는 금액</small></th><td><input type="number" min="0" step="10" id="cA_add" value="60"></td><td class="colB"><input type="number" min="0" step="10" id="cB_add" value="80"></td></tr>
-      <tr><th>식사 <small>한 달 의무 식사 횟수 (1인, 생활비에 포함이면 0)</small></th><td><input type="number" min="0" max="120" step="1" id="cA_meal" value="60"></td><td class="colB"><input type="number" min="0" max="120" step="1" id="cB_meal" value="0"></td></tr>
-      <tr><th>1끼 식비 <small>원</small></th><td><input type="number" min="0" step="500" id="cA_mp" value="9000"></td><td class="colB"><input type="number" min="0" step="500" id="cB_mp" value="9000"></td></tr>
-      <tr><th>개별 사용료 <small>만 원 · 전기·수도·통신 등 한 달</small></th><td><input type="number" min="0" step="1" id="cA_etc" value="15"></td><td class="colB"><input type="number" min="0" step="1" id="cB_etc" value="10"></td></tr>
-      <tr><th>거주 기간 <small>년</small></th><td colspan="2"><input type="number" min="1" max="30" step="1" id="c_yr" value="5"></td></tr>
-      <tr><th>해마다 오르는 비율 <small>% · 생활비·식비 인상 가정</small></th><td colspan="2"><input type="number" min="0" max="20" step="0.5" id="c_rise" value="3"></td></tr>
-      <tr><th>보증금 이자 <small>% · 예금에 두었다면 받았을 이자</small></th><td colspan="2"><input type="number" min="0" max="10" step="0.1" id="c_rate" value="3"></td></tr>
+      <tr><th>보증금 <small>만 원 · 퇴소 때 돌려받는 돈</small></th><td><span class="cin"><input type="number" min="0" step="1000" id="cA_dep" value="30000"><i>만원</i></span></td><td class="colB"><span class="cin"><input type="number" min="0" step="1000" id="cB_dep" value="10000"><i>만원</i></span></td></tr>
+      <tr><th>월 생활비·관리비 <small>만 원 · 1인 기준 견적</small></th><td><span class="cin"><input type="number" min="0" step="10" id="cA_mon" value="180"><i>만원</i></span></td><td class="colB"><span class="cin"><input type="number" min="0" step="10" id="cB_mon" value="250"><i>만원</i></span></td></tr>
+      <tr class="cCp"><th>2인 추가 생활비 <small>만 원 · 부부일 때 더 내는 금액</small></th><td><span class="cin"><input type="number" min="0" step="10" id="cA_add" value="60"><i>만원</i></span></td><td class="colB"><span class="cin"><input type="number" min="0" step="10" id="cB_add" value="80"><i>만원</i></span></td></tr>
+      <tr><th>식사 횟수 <small>한 달에 의무로 드시는 끼니 수(1인). 생활비에 식사가 포함이면 0</small></th><td><span class="cin"><input type="number" min="0" max="120" step="1" id="cA_meal" value="60"><i>끼</i></span></td><td class="colB"><span class="cin"><input type="number" min="0" max="120" step="1" id="cB_meal" value="0"><i>끼</i></span></td></tr>
+      <tr><th>1끼 식비 <small>식사를 따로 낼 때 한 끼 값</small></th><td><span class="cin"><input type="number" min="0" step="500" id="cA_mp" value="9000"><i>원</i></span></td><td class="colB"><span class="cin"><input type="number" min="0" step="500" id="cB_mp" value="9000"><i>원</i></span></td></tr>
+      <tr><th>개별 사용료 <small>만 원 · 전기·수도·통신 등 한 달</small></th><td><span class="cin"><input type="number" min="0" step="1" id="cA_etc" value="15"><i>만원</i></span></td><td class="colB"><span class="cin"><input type="number" min="0" step="1" id="cB_etc" value="10"><i>만원</i></span></td></tr>
+      <tr><th>거주 기간 <small>년</small></th><td colspan="2"><span class="cin"><input type="number" min="1" max="30" step="1" id="c_yr" value="5"><i>년</i></span></td></tr>
+      <tr><th>해마다 오르는 비율 <small>% · 생활비·식비 인상 가정</small></th><td colspan="2"><span class="cin"><input type="number" min="0" max="20" step="0.5" id="c_rise" value="3"><i>%</i></span></td></tr>
+      <tr><th>보증금 이자 <small>% · 예금에 두었다면 받았을 이자</small></th><td colspan="2"><span class="cin"><input type="number" min="0" max="10" step="0.1" id="c_rate" value="3"><i>%</i></span></td></tr>
       <tbody id="cOut"></tbody>
     </table>
     <p class="muted" style="font-size:.85rem;margin:10px 0 0">어림값입니다. 보증금은 퇴소 때 돌려받는다고 보고 지출에서 뺐고, 대신 그 돈을 예금에 두었다면 받았을 이자를 '보증금 이자'로 따로 보여 드립니다. 간병·의료비, 입주 때 드는 이사·가구 비용은 넣지 않았습니다. 보증금 반환 시기와 조건, 의무 거주 기간은 계약서로 꼭 확인해 주세요.</p>
