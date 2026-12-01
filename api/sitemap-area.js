@@ -1,6 +1,6 @@
 // 지역별 현황 페이지 사이트맵 (/sitemap-area.xml → 이 함수, vercel.json rewrites)
 //  기관이 1곳 이상 있는 시·군·구 × 기관 종류만 넣음. 하루 캐시.
-import { SB_URL, SB_KEY } from "../lib/db.js";
+import { SB_URL, SB_KEY, sb } from "../lib/db.js";
 import { regionNames, kindCounts } from "./area.js";
 import { toolCounts } from "./tool.js";
 
@@ -28,6 +28,11 @@ export default async function handler(req, res) {
       urls.push(`${SITE}/tool/${s.cd}`);
       for (const g of gs) urls.push(`${SITE}/tool/${s.cd}/${g.cd}`);
     }
+    // 요양병원 안내·병원별 페이지 (3주 넘게 목록에 안 보인 병원은 뺌)
+    urls.push(`${SITE}/hosp`);
+    const since = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
+    const hs = await sb(`ltc_hosps?select=ykiho&or=(list_seen.is.null,list_seen.gte.${since})&order=ykiho.asc&limit=5000`).catch(() => []);
+    for (const h of hs) urls.push(`${SITE}/hosp/${encodeURIComponent(String(h.ykiho).replace(/=+$/, ""))}`);
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq></url>`).join("\n")}\n</urlset>\n`;
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");

@@ -9,6 +9,7 @@
 //  /api/search?mode=stats&sido=41&sgg=110&kind=daycare          → 창업 참고용 지역 요약 (시도 전체 + 시군구별)
 //  /api/search?mode=silver&sido=41&sgg=110&q=이름                → 실버타운·양로원 목록 (silver_facilities)
 //  /api/search?mode=silver&ids=1,2,3                             → 실버타운·양로원 비교 (최대 5곳)
+//  /api/search?sido=41&sgg=285&kind=hosp&sort=grade&page=1       → 요양병원 목록 (ltc_hosps, 건강보험심사평가원 자료). all=1이면 한 시·군·구 전체
 export const config = { maxDuration: 15 };
 const SB_URL = (process.env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 const SB_KEY = process.env.SUPABASE_SECRET_KEY ?? "";
@@ -49,6 +50,14 @@ function shape(r) {
       cw_per: cwN > 0 && base > 0 ? Math.round((base / cwN) * 10) / 10 : null } : {}),
     ...(rm ? { beds: ["1인실", "2인실", "3인실", "4인실"].map((k) => `${k} ${rm[k] || 0}`).join(" · ") } : {}),
     ...(Array.isArray(r.nonpay) ? { food: r.nonpay.find((x) => x.종류 === "식재료비") || null } : {}) };
+}
+// 요양병원 한 줄 (목록·카드용). 주소에 쓰는 번호 hid = 심평원 암호화 기호에서 끝의 '=' 를 뺀 것
+export const hospId = (yk) => String(yk || "").replace(/=+$/, "");
+function shapeHosp(r) {
+  const b = r.beds || {};
+  return { ...r, id: `hosp-${hospId(r.ykiho)}`, hid: hospId(r.ykiho), hosp: true, kind: "hosp", kind_nm: "요양병원",
+    beds_n: b.허가 ?? null, depts_n: Array.isArray(r.depts) ? r.depts.length : null,
+    grade_txt: /^[1-5]$/.test(r.eval_grade || "") ? `${r.eval_grade}등급` : r.eval_grade || null };
 }
 async function sb(path, extra) {
   const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: H(extra) });
@@ -239,6 +248,30 @@ export default async function handler(req, res) {
         return res.status(200).json({ ...r, evals: ev, peer });
       }
       return res.status(200).json({ rows });
+    }
+
+    // 3-1) 요양병원 (kind=hosp, 다른 종류와 섞지 않음)
+    if (String(q.kind || "").split(",").includes("hosp")) {
+      const sido = /^\d{2}$/.test(q.sido || "") ? q.sido : null;
+      const sgg = /^\d{3}$/.test(q.sgg || "") ? q.sgg : null;
+      const name = String(q.q || "").replace(/[*,()%\\.:"'`;=&]/g, " ").trim().slice(0, 30);
+      if (!sido && name.length < 2) return res.status(400).json({ 오류: "시·도를 고르시거나 병원 이름을 2글자 이상 넣어 주시면 됩니다" });
+      const f = ["select=ykiho,name,sido_cd,sgg_cd,addr,tel,dr_cnt,beds,depts,eval_grade,est_date,lat,lng,list_seen", "limit=1000"];
+      if (sido) f.push(`sido_cd=eq.${sido}`);
+      if (sido && sgg) f.push(`sgg_cd=eq.${sgg}`);
+      if (name) f.push(`name=ilike.${encodeURIComponent(`*${name.replace(/\s+/g, "*")}*`)}`);
+      const since = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
+      f.push(`or=(list_seen.is.null,list_seen.gte.${since})`);
+      const { data } = await sb(`ltc_hosps?${f.join("&")}`);
+      const rows = data.map(shapeHosp);
+      const g = (r) => (/^[1-5]$/.test(r.eval_grade || "") ? +r.eval_grade : 9);
+      const by = { capacity: (a, b) => (b.beds_n ?? -1) - (a.beds_n ?? -1), grade: (a, b) => g(a) - g(b), new: (a, b) => String(b.est_date || "").localeCompare(String(a.est_date || "")), old: (a, b) => String(a.est_date || "9").localeCompare(String(b.est_date || "9")) }[q.sort];
+      rows.sort((a, b) => (by ? by(a, b) : 0) || a.name.localeCompare(b.name, "ko"));
+      const all = q.all === "1" && sido && sgg;
+      const total = rows.length, pages = all ? 1 : Math.max(1, Math.ceil(total / PAGE));
+      const page = all ? 1 : Math.min(Math.max(parseInt(q.page, 10) || 1, 1), pages);
+      res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+      return res.status(200).json({ total, page, pages, rows: all ? rows : rows.slice((page - 1) * PAGE, page * PAGE) });
     }
 
     // 3) 목록 검색
