@@ -2,7 +2,7 @@
 //  /hosp            → /api/hosp            요양원과 요양병원의 차이 + 시·도별 요양병원 수
 //  /hosp/{hid}      → /api/hosp?id={hid}    병원 한 곳 (hid = 심평원 암호화 기호에서 끝의 '=' 를 뺀 것)
 //  자료: ltc_hosps (건강보험심사평가원 병원정보서비스·의료기관별상세정보서비스·병원평가정보서비스). CDN 하루 캐시.
-import { sb } from "../lib/db.js";
+import { sb, sbAll } from "../lib/db.js";
 import { esc, num, jo, page, send, regionNames } from "./area.js";
 
 export const config = { maxDuration: 20 };
@@ -39,7 +39,7 @@ const DIFF = `<div class="cmp2">
     <li>건강보험공단이 <b>기관평가(A~E)</b>를 공개합니다.</li></ul></div></div>`;
 
 async function indexPage(res) {
-  const [regs, rows] = await Promise.all([regionNames(), sb(`ltc_hosps?select=sido_cd,eval_grade&limit=5000`)]);
+  const [regs, rows] = await Promise.all([regionNames(), sbAll(`ltc_hosps?select=sido_cd,eval_grade&order=ykiho.asc`, 10000)]);
   const by = new Map();
   for (const r of rows) { const x = by.get(r.sido_cd) || { n: 0, g12: 0 }; x.n++; if (r.eval_grade === "1" || r.eval_grade === "2") x.g12++; by.set(r.sido_cd, x); }
   const tr = regs.filter((s) => by.get(s.cd)).map((s) => { const x = by.get(s.cd); return `<tr><td><a href="/?sido=${s.cd}&kind=hosp">${esc(s.nm)}</a></td><td class="n">${num(x.n)}곳</td><td class="n">${num(x.g12)}곳</td></tr>`; }).join("");
