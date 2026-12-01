@@ -33,7 +33,8 @@ const CHECK = `<div class="panel"><h2>계약 전에 꼭 확인할 것</h2><ul cl
   <li>분양형인지 임대형인지, 의무 거주 기간과 중도 해지 위약금</li>
   <li>월 생활비에 <b>식사가 몇 끼</b> 들어가는지, 관리비에 빠진 항목(전기·수도·간병 등)</li>
   <li>몸이 불편해지면 <b>계속 지낼 수 있는지</b>, 방문요양 같은 장기요양 서비스를 받을 수 있는지</li>
-  <li>직접 방문해 식사·방·공용 공간을 보고, 계약서는 가족과 함께 읽어 보기</li></ul></div>`;
+  <li>직접 방문해 식사·방·공용 공간을 보고, 계약서는 가족과 함께 읽어 보기</li></ul>
+  <p><a href="/silver/guide">🖨 인쇄용 계약 전 체크리스트 (20가지) ›</a></p></div>`;
 
 function priceHtml(r) {
   if (r.kind !== "housing") return `<p>비용은 소득·나이에 따라 무료·실비·유료로 나뉘어 시설마다 다릅니다. 시설이나 주민센터에 문의하시면 됩니다.</p>`;
@@ -76,6 +77,67 @@ function careHtml(r, cd, near) {
     <li>돌봄이 많이 필요해지면 <b>퇴소해야 하는 기준</b>(예: 혼자 식사·거동이 어려울 때)이 계약서에 있는지 확인하세요.</li>
     <li>등급 신청은 국민건강보험공단(1577-1000)에 하시고, 판정까지 보통 한 달쯤 걸립니다.</li></ul>
   ${near ? `<p class="muted" style="margin-top:10px">이 시설 주소에서 가까운 순서입니다 (직선거리, 추천이 아님). 평가는 공단 기관평가 A~E입니다.</p>${lists}` : cd ? `<div class="btns"><a class="btn" href="/?sido=${cd}&kind=visit_care">방문요양 찾기</a><a class="btn" href="/?sido=${cd}&kind=daycare">주야간보호 찾기</a><a class="btn" href="/?sido=${cd}&kind=home">요양원 찾기</a></div>` : ""}</div>`;
+}
+
+// 계약 전 체크리스트 (/silver/guide) — 인쇄해서 상담 때 들고 갈 수 있게
+async function guidePage(res) {
+  const G = [
+    ["시설·운영자", [
+      "노인복지법에 따라 신고된 <b>노인복지주택</b>인지 (케어온길 목록에 있거나, 시·군·구청 노인복지 담당에 물어보기)",
+      "운영한 지 몇 년 됐는지, 지금 <b>빈 세대(공실)</b>가 얼마나 되는지, 운영 회사가 어디인지",
+      "분양형(2015년 전 허가)이라면 집주인과 운영 회사가 누구인지, 관리비는 누구에게 내는지"]],
+    ["보증금", [
+      "보증금을 <b>퇴소 후 며칠 안에</b> 돌려주는지 (\"다음 입주자가 들어오면\" 같은 조건이 붙는지)",
+      "<b>전액 돌려주는지</b>, 사는 기간에 따라 일부를 떼는지(감가·공제)",
+      "운영 회사가 보증금을 못 돌려줄 때를 대비한 <b>보증보험·전세권·근저당</b> 같은 장치가 있는지, 그 내용이 <b>계약서에 적혀 있는지</b>",
+      "보증금을 받을 사람(본인·배우자·자녀)을 계약서에 정해 두는지"]],
+    ["해지·위약금", [
+      "입주 전에 취소하면 계약금을 돌려받는지",
+      "살다가 중간에 나가면 위약금이 얼마인지",
+      "<b>사망, 큰 병, 요양원·요양병원 입소</b>로 나갈 때 위약금을 면제하거나 줄여 주는지"]],
+    ["매달 비용", [
+      "생활비·관리비에 <b>무엇이 들어 있고 무엇이 빠졌는지</b> (식사, 청소, 세탁, 전기·수도, 프로그램)",
+      "한 달 <b>의무 식사 횟수</b>와 남은 식사를 돌려주는지",
+      "비용을 <b>언제, 얼마나 올릴 수 있는지</b>, 미리 알려 주는지",
+      "부부 중 한 분만 남게 되면 비용과 방은 어떻게 되는지"]],
+    ["건강이 나빠지면", [
+      "어느 정도가 되면 <b>퇴소해야 하는지</b> 기준이 계약서·운영규정에 있는지",
+      "외부 <b>방문요양·방문간호</b>(장기요양 서비스)를 방에서 받을 수 있는지",
+      "간호사가 언제 있는지, 가까운 병원과 응급 때 연락 방법"]],
+    ["계약서와 서명", [
+      "상담 때 들은 약속(서비스, 비용, 반환 조건)이 <b>계약서에 그대로 적혀 있는지</b>",
+      "계약서와 운영규정 <b>사본을 받았는지</b>, 집에 가져가 가족과 함께 읽어 볼 시간을 주는지",
+      "체험 입주(며칠 살아 보기)를 할 수 있는지"]],
+  ];
+  const body = `<style>.ckl{list-style:none;padding:0;margin:0}.ckl li{display:flex;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}.ckl input{width:20px;height:20px;flex:none;margin-top:3px;accent-color:#2f6b4f}
+  @media print{header,footer,.crumbs,.btns,.noprint{display:none!important}.panel{break-inside:avoid;border:0}body{background:#fff}}</style>
+<h1>실버타운 계약 전 체크리스트</h1>
+<p>실버타운(노인복지주택)은 보증금이 수천만 원에서 수억 원에 이르고, 계약 조건이 시설마다 많이 다릅니다. 상담 가실 때 이 목록을 <b>인쇄하거나 휴대폰으로 열어</b> 하나씩 물어보시고, 답을 계약서에서 확인해 보세요.</p>
+<div class="btns noprint"><button class="btn pri" type="button" onclick="window.print()">🖨 인쇄하기</button><a class="btn" href="/silver#calc">🧮 총비용 계산기</a><a class="btn" href="/silver">실버타운 찾기</a></div>
+
+<div class="panel"><h2>먼저 알아 두실 것</h2><ul>
+  <li>실버타운은 노인복지법에 따른 <b>노인복지주택</b>입니다. 만 60세 이상이 입주하고, 배우자는 60세 미만이어도 함께 살 수 있습니다. 부양하는 19세 미만 자녀·손자녀도 함께 살 수 있습니다.</li>
+  <li><b>2015년 7월부터는 임대형만</b> 새로 지을 수 있습니다. 그 전에 허가받은 일부 시설은 분양형이라 개인끼리 사고팔기도 합니다. 정부가 인구감소지역에 분양형을 다시 허용하는 방안을 추진했으나, 법 개정 여부는 따로 확인해 보셔야 합니다.</li>
+  <li>2024년 5월부터는 <b>주택연금</b>을 받던 분이 노인복지주택으로 옮겨도 연금을 계속 받을 수 있게 바뀌었습니다. 해당 여부는 한국주택금융공사(1688-8114)에 확인하세요.</li>
+  <li>한국소비자원에 접수된 실버타운 관련 민원은 <b>보증금 반환 거부·지연</b>과 <b>과한 위약금·계약금 미반환</b>이 각각 3분의 1씩이었습니다. 조사한 임대형 실버타운 17곳 중 14곳은 입주 전 해지 때 위약금을 면제·감면하는 규정이 없었습니다 (2016년 발표).</li></ul></div>
+
+${G.map(([h, items]) => `<div class="panel"><h2>${h}</h2><ul class="ckl">${items.map((t, i) => `<li><input type="checkbox" aria-label="확인"><span>${t}</span></li>`).join("")}</ul></div>`).join("")}
+
+<div class="panel"><h2>문제가 생기면</h2><ul>
+  <li>1372 소비자상담센터 (국번 없이 1372) · 한국소비자원 피해구제 신청</li>
+  <li>대한법률구조공단 (국번 없이 132) 무료 법률 상담</li>
+  <li>시설이 있는 시·군·구청 노인복지 담당 부서 (노인복지주택 신고·지도 감독)</li></ul>
+  <p class="muted">계약서에 서명하시기 전에 위 내용이 글로 적혀 있는지 확인하시는 것이 가장 확실한 보호 방법입니다.</p></div>
+
+<div class="panel noprint"><h2>지역별 실버타운·양로원</h2><p>${SIDO_ORDER.map((c) => `<a href="/silver/area/${c}">${esc(SIDO[c][0].replace(/특별자치시|특별자치도|광역시|특별시|통합특별시/, ""))}</a>`).join(" · ")}</p></div>
+<p class="muted">참고: 노인복지법 제32조·제33조의2, 한국소비자원 실버타운 소비자 피해 실태 조사(2016), 한국주택금융공사 주택연금 제도 개선(2024). 일반적인 안내이며 법률 자문이 아닙니다. 구체적인 계약은 전문가와 상의하세요. 케어온길은 시설을 소개·추천·알선하지 않습니다.</p>`;
+  const ld2 = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [
+    { "@type": "Question", name: "실버타운 보증금은 언제 돌려받나요?", acceptedAnswer: { "@type": "Answer", text: "시설마다 다릅니다. 퇴소 후 며칠 안에 돌려주는지, 다음 입주자가 들어와야 돌려주는지, 거주 기간에 따라 공제하는지를 계약서에서 확인하셔야 합니다." } },
+    { "@type": "Question", name: "실버타운은 누가 입주할 수 있나요?", acceptedAnswer: { "@type": "Answer", text: "노인복지주택은 만 60세 이상이 입주할 수 있고, 배우자는 60세 미만이어도 함께 살 수 있습니다." } },
+    { "@type": "Question", name: "실버타운 입주 후 사망하거나 요양원에 가면 위약금을 내나요?", acceptedAnswer: { "@type": "Answer", text: "위약금 면제·감면 규정이 없는 시설도 있어, 사망·중병·요양시설 입소로 해지할 때의 조건을 계약 전에 꼭 확인하셔야 합니다." } }] };
+  return send(res, 200, page({ title: "실버타운 계약 전 체크리스트 — 보증금 반환·위약금·퇴소 조건 | 케어온길",
+    desc: "실버타운(노인복지주택) 계약 전에 확인할 것: 보증금 반환 시기와 보장, 중도 해지·사망 시 위약금, 매달 비용에 포함된 것, 건강이 나빠질 때 퇴소 기준. 인쇄해서 상담 때 쓰세요.",
+    canonical: "/silver/guide", crumbs: [...crumbs0, { nm: "계약 전 체크리스트", href: "/silver/guide" }], body, ld2 }));
 }
 
 async function areaPage(res, cd) {
@@ -151,6 +213,7 @@ ${list.length ? `<div class="panel"><h2>${esc(r.sido)}의 다른 ${SHORT[r.kind]
 export default async function handler(req, res) {
   const q = req.query || {};
   try {
+    if (q.guide) return await guidePage(res);
     if (/^\d{1,7}$/.test(String(q.id || ""))) return await facPage(res, q.id);
     if (SIDO[String(q.sido || "")]) return await areaPage(res, String(q.sido));
     res.setHeader("Location", "/silver"); return res.status(302).end();
