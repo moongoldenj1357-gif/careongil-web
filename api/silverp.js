@@ -62,7 +62,7 @@ async function areaPage(res, cd) {
   const others = SIDO_ORDER.filter((c) => c !== cd).map((c) => `<a href="/silver/area/${c}">${esc(SIDO[c][0].replace(/특별자치시|특별자치도|광역시|특별시|통합특별시/, ""))}</a>`).join(" · ");
   const body = `<h1>${esc(nm)} 실버타운·양로원 ${num(rows.length)}곳</h1>
     <p>${esc(nm)}의 실버타운(노인복지주택) ${num(cnt("housing"))}곳, 양로원 ${num(cnt("yangro"))}곳, 노인공동생활가정 ${num(cnt("group"))}곳입니다. 시설 이름을 누르시면 규모·비용·입주 조건을 보실 수 있습니다.</p>
-    <div class="btns"><a class="btn pri" href="/silver?sido=${cd}">찾기·비교하기</a><a class="btn" href="/?sido=${cd}">요양원·주야간보호 찾기</a></div>
+    <div class="btns"><a class="btn pri" href="/silver?sido=${cd}">찾기·비교하기</a><a class="btn" href="/silver#calc">🧮 총비용 계산기</a><a class="btn" href="/?sido=${cd}">요양원·주야간보호 찾기</a></div>
     ${["housing", "yangro", "group"].map(sec).join("")}
     ${CHECK}
     <div class="panel"><h2>다른 시·도</h2><p>${others}</p></div>
@@ -91,7 +91,7 @@ async function facPage(res, id) {
   <div class="stat"><b>${esc(String(r.est_date || "–").slice(0, 4))}</b><span>설치 연도</span></div>
 </div>
 <div class="btns">${r.tel ? `<a class="btn pri" href="tel:${esc(r.tel)}">📞 ${esc(r.tel)}</a>` : ""}${ml ? `<a class="btn" href="${ml}" target="_blank" rel="noopener">🗺 지도</a>` : ""}${home ? `<a class="btn" href="${esc(home)}" target="_blank" rel="noopener nofollow">홈페이지</a>` : ""}<a class="btn" href="/silver?sido=${cd || ""}&q=${encodeURIComponent(r.name)}">다른 곳과 비교하기</a></div>
-<div class="panel"><h2>비용</h2>${priceHtml(r)}</div>
+<div class="panel"><h2>비용</h2>${priceHtml(r)}${r.kind === "housing" ? `<p><a href="/silver#calc">🧮 견적을 받으셨다면 총비용 계산기로 한 달·몇 년 비용을 계산해 보세요 ›</a></p>` : ""}</div>
 ${infoHtml(r)}
 <div class="panel"><h2>시설 정보</h2><div class="tbl"><table class="kv">
   <tr><th>주소</th><td>${esc(r.addr || "–")}</td></tr>
