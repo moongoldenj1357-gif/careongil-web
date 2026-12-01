@@ -58,6 +58,16 @@ select,input[type=search]{width:100%;padding:11px 12px;border:1px solid var(--li
 .btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;text-decoration:none;color:var(--ink);font-size:.92rem}
 .btn.on{background:var(--warm);border-color:var(--warm);color:#fff}
 .btn.pri{background:var(--main);border-color:var(--main);color:#fff}
+.calc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:22px}
+.calc h2{margin:0 0 4px;font-size:1.15rem}.calc table{width:100%;border-collapse:collapse}
+.calc th,.calc td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:.93rem}
+.calc th{font-weight:600;color:var(--ink);width:44%}.calc th small{display:block;color:var(--sub);font-weight:400;font-size:.78rem}
+.calc input[type=number]{width:100%;padding:8px 8px;border:1px solid var(--line);border-radius:8px;text-align:right;background:#fff}
+.calc .hd td,.calc .hd th{background:var(--main-soft);font-weight:700;color:var(--main)}
+.calc .res td,.calc .res th{background:#fbf8f2}.calc .res b{color:var(--main);font-size:1.05rem}.calc .big b{font-size:1.2rem}
+.calc .tg{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.calc .tg label{font-size:.9rem;display:flex;align-items:center;gap:4px}
+.calc .colB{display:none}.calc.two .colB{display:table-cell}
+
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;color:var(--sub)}
 .tray{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.06);padding:10px 0;transform:translateY(110%);transition:transform .2s}
 .tray.show{transform:none}
@@ -135,6 +145,26 @@ footer p{margin:6px 0}
   </form>
   <div class="meta"><h2 id="scount">지역을 고르신 뒤 찾기를 눌러 주시면 됩니다</h2><span class="muted" id="shint"></span></div>
   <div class="list" id="slist"></div>
+  <section class="calc" id="calc" aria-labelledby="calcH">
+    <h2 id="calcH">🧮 실버타운 총비용 계산기</h2>
+    <p class="muted" style="margin:0 0 6px">시설에서 받은 견적을 넣으시면 한 달 실제 부담과 몇 년 동안의 총비용을 같은 기준으로 계산해 드립니다. 두 곳을 나란히 비교하실 수도 있습니다. <b>처음 들어 있는 숫자는 예시</b>이니 받으신 견적으로 바꿔 넣어 주세요.</p>
+    <div class="tg"><label><input type="checkbox" id="cTwo"> 두 곳 비교하기</label><label><input type="checkbox" id="cCouple"> 부부(2인) 입주</label></div>
+    <table>
+      <tr class="hd"><th>항목</th><td>시설 A</td><td class="colB">시설 B</td></tr>
+      <tr><th>보증금 <small>만 원 · 퇴소 때 돌려받는 돈</small></th><td><input type="number" min="0" step="1000" id="cA_dep" value="30000"></td><td class="colB"><input type="number" min="0" step="1000" id="cB_dep" value="10000"></td></tr>
+      <tr><th>월 생활비·관리비 <small>만 원 · 1인 기준 견적</small></th><td><input type="number" min="0" step="10" id="cA_mon" value="180"></td><td class="colB"><input type="number" min="0" step="10" id="cB_mon" value="250"></td></tr>
+      <tr class="cCp"><th>2인 추가 생활비 <small>만 원 · 부부일 때 더 내는 금액</small></th><td><input type="number" min="0" step="10" id="cA_add" value="60"></td><td class="colB"><input type="number" min="0" step="10" id="cB_add" value="80"></td></tr>
+      <tr><th>식사 <small>한 달 의무 식사 횟수 (1인, 생활비에 포함이면 0)</small></th><td><input type="number" min="0" max="120" step="1" id="cA_meal" value="60"></td><td class="colB"><input type="number" min="0" max="120" step="1" id="cB_meal" value="0"></td></tr>
+      <tr><th>1끼 식비 <small>원</small></th><td><input type="number" min="0" step="500" id="cA_mp" value="9000"></td><td class="colB"><input type="number" min="0" step="500" id="cB_mp" value="9000"></td></tr>
+      <tr><th>개별 사용료 <small>만 원 · 전기·수도·통신 등 한 달</small></th><td><input type="number" min="0" step="1" id="cA_etc" value="15"></td><td class="colB"><input type="number" min="0" step="1" id="cB_etc" value="10"></td></tr>
+      <tr><th>거주 기간 <small>년</small></th><td colspan="2"><input type="number" min="1" max="30" step="1" id="c_yr" value="5"></td></tr>
+      <tr><th>해마다 오르는 비율 <small>% · 생활비·식비 인상 가정</small></th><td colspan="2"><input type="number" min="0" max="20" step="0.5" id="c_rise" value="3"></td></tr>
+      <tr><th>보증금 이자 <small>% · 예금에 두었다면 받았을 이자</small></th><td colspan="2"><input type="number" min="0" max="10" step="0.1" id="c_rate" value="3"></td></tr>
+      <tbody id="cOut"></tbody>
+    </table>
+    <p class="muted" style="font-size:.85rem;margin:10px 0 0">어림값입니다. 보증금은 퇴소 때 돌려받는다고 보고 지출에서 뺐고, 대신 그 돈을 예금에 두었다면 받았을 이자를 '보증금 이자'로 따로 보여 드립니다. 간병·의료비, 입주 때 드는 이사·가구 비용은 넣지 않았습니다. 보증금 반환 시기와 조건, 의무 거주 기간은 계약서로 꼭 확인해 주세요.</p>
+    <div class="acts"><button class="btn" type="button" id="cShare">🔗 이 계산 링크 복사</button></div>
+  </section>
   <p class="note">시설 목록은 보건복지부 「2026 노인복지시설 현황」(2025년 말 기준)입니다. 보증금은 공개된 기사·시설 정보 사이트에서 가장 낮은 금액을 옮긴 것으로, 출처와 확인일을 함께 적었습니다. 실제 비용은 평형·인원·식사 횟수에 따라 달라지니 시설에 문의하시길 권해 드립니다.</p>
 </main>
 
@@ -464,6 +494,56 @@ document.addEventListener("click", (e) => {
   const sv = e.target.closest("[data-silver]"); if (sv) silverDetail(sv.dataset.silver);
 });
 
+
+// ---------- 총비용 계산기 (값은 주소에 담아 공유 가능) ----------
+const CK = ["A_dep", "A_mon", "A_add", "A_meal", "A_mp", "A_etc", "B_dep", "B_mon", "B_add", "B_meal", "B_mp", "B_etc", "_yr", "_rise", "_rate"];
+const cv = (k) => Math.max(0, Number($("#c" + k).value) || 0);
+const won = (n) => { n = Math.round(n / 1e4); const e = Math.floor(n / 1e4), m = n % 1e4; return (e ? `${e}억` : "") + (m || !e ? `${e ? " " : ""}${num(m)}만` : "") + "원"; };
+function calcOne(c) {
+  const two = $("#cCouple").checked, ppl = two ? 2 : 1;
+  const yr = Math.min(30, Math.max(1, Math.round(cv("_yr")))), rise = cv("_rise") / 100, rate = cv("_rate") / 100;
+  const month = (cv(c + "_mon") + (two ? cv(c + "_add") : 0) + cv(c + "_etc")) * 1e4 + cv(c + "_meal") * ppl * cv(c + "_mp");
+  let total = 0; for (let y = 0; y < yr; y++) total += month * 12 * (1 + rise) ** y;
+  const dep = cv(c + "_dep") * 1e4, interest = dep * rate * yr;
+  return { month, year1: month * 12, total, interest, dep, all: total + interest, permonth: (total + interest) / (yr * 12), yr };
+}
+function drawCalc() {
+  const two = $("#cTwo").checked;
+  $("#calc").classList.toggle("two", two);
+  document.querySelectorAll(".cCp").forEach((x) => (x.style.display = $("#cCouple").checked ? "" : "none"));
+  const A = calcOne("A"), B = two ? calcOne("B") : null, yr = A.yr;
+  const row = (l, f, cls = "", sub = "") => `<tr class="res ${cls}"><th>${l}${sub ? `<small>${sub}</small>` : ""}</th><td><b>${f(A)}</b></td><td class="colB">${B ? `<b>${f(B)}</b>` : ""}</td></tr>`;
+  $("#cOut").innerHTML = `<tr class="hd"><th>결과</th><td>시설 A</td><td class="colB">시설 B</td></tr>`
+    + row("한 달 내는 돈", (x) => won(x.month), "big", "생활비·식비·사용료, 첫해 기준")
+    + row("1년", (x) => won(x.year1))
+    + row(`${yr}년 동안 내는 돈`, (x) => won(x.total), "", `해마다 ${cv("_rise")}%씩 오른다고 보고`)
+    + row(`보증금 이자 (${yr}년)`, (x) => won(x.interest), "", "보증금을 예금에 두었다면 받았을 돈")
+    + row(`${yr}년 실제 비용`, (x) => won(x.all), "big", "내는 돈 + 보증금 이자")
+    + row("한 달로 나누면", (x) => won(x.permonth), "", "실제 비용 ÷ 개월 수")
+    + row("퇴소 때 돌려받을 보증금", (x) => won(x.dep), "", "계약 조건에 따라 다름")
+    + (B ? `<tr class="res"><th colspan="3" style="width:auto">${yr}년 실제 비용은 ${A.all === B.all ? "두 곳이 같습니다" : `<b>시설 ${A.all < B.all ? "A" : "B"}</b>가 ${won(Math.abs(A.all - B.all))} 적습니다 (한 달 약 ${won(Math.abs(A.all - B.all) / (yr * 12))})`}.</th></tr>` : "");
+}
+function calcToUrl() {
+  const u = new URLSearchParams(location.search);
+  CK.forEach((k) => u.set("c" + k, $("#c" + k).value));
+  u.set("c2", $("#cTwo").checked ? 1 : 0); u.set("cc", $("#cCouple").checked ? 1 : 0);
+  return `${location.origin}/silver?${u}#calc`;
+}
+(function initCalc() {
+  const u = new URLSearchParams(location.search);
+  CK.forEach((k) => { if (u.has("c" + k)) $("#c" + k).value = u.get("c" + k); });
+  if (u.get("c2") === "1") $("#cTwo").checked = true;
+  if (u.get("cc") === "1") $("#cCouple").checked = true;
+  $("#calc").addEventListener("input", drawCalc);
+  $("#cShare").addEventListener("click", async () => {
+    const link = calcToUrl();
+    try { await navigator.clipboard.writeText(link); $("#cShare").textContent = "✓ 링크를 복사했습니다"; }
+    catch { prompt("아래 링크를 복사해 주세요", link); }
+    setTimeout(() => ($("#cShare").textContent = "🔗 이 계산 링크 복사"), 2500);
+  });
+  drawCalc();
+  if (location.hash === "#calc") setTimeout(() => $("#calc").scrollIntoView(), 300);
+})();
 // ---------- 시작 ----------
 (async function init() {
   const u = new URLSearchParams(location.search);
