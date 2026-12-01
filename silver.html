@@ -308,6 +308,7 @@ function silverDetail(sid) {
       : "양로원(양로시설)과 노인공동생활가정은 어르신이 입소해 식사와 일상생활 편의를 받는 시설입니다. 장기요양 서비스를 하는 요양원과는 다릅니다. 소득·나이에 따라 무료·실비·유료로 나뉘니, 입소 조건과 비용은 시설이나 주민센터에 문의하시면 됩니다."}</p>
     <p class="muted">시설 정보: ${esc(r.src || "보건복지부 노인복지시설 현황")} (2025년 말 기준). 지금과 다를 수 있습니다.</p>
     <div class="acts">${r.tel ? `<a class="btn pri" href="tel:${esc(r.tel)}">📞 전화로 문의</a>` : ""}${ml ? `<a class="btn" href="${ml}" target="_blank" rel="noopener noreferrer">지도에서 보기</a>` : ""}</div>
+    <div class="acts"><a class="btn" href="/silver/${r.sid}#care">🏠 주변 방문요양·주야간보호 보기</a><a class="btn" href="/silver/${r.sid}">시설 페이지 ›</a></div>
     <div class="acts"><button class="btn" type="button" data-askai="${r.sid}">💬 이 시설 AI에게 묻기</button></div>
     <p class="owner"><button type="button" class="lnk" data-owner="${r.sid}">이 시설 운영자이신가요? 정보 등록·수정하기 ›</button></p>`);
 }
