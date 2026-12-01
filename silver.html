@@ -66,6 +66,7 @@ select,input[type=search]{width:100%;padding:11px 12px;border:1px solid var(--li
 .calc .hd td,.calc .hd th{background:var(--main-soft);font-weight:700;color:var(--main)}
 .calc .res td,.calc .res th{background:#fbf8f2}.calc .res b{color:var(--main);font-size:1.05rem}.calc .big b{font-size:1.2rem}
 .calc .tg{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.calc .tg label{font-size:.9rem;display:flex;align-items:center;gap:4px}
+.calc select.cfac{width:100%;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:700;color:var(--main)}.calc .cnote{font-size:.8rem;color:var(--sub);line-height:1.4}
 .calc .colB{display:none}.calc.two .colB{display:table-cell}
 
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;color:var(--sub)}
@@ -150,7 +151,8 @@ footer p{margin:6px 0}
     <p class="muted" style="margin:0 0 6px">시설에서 받은 견적을 넣으시면 한 달 실제 부담과 몇 년 동안의 총비용을 같은 기준으로 계산해 드립니다. 두 곳을 나란히 비교하실 수도 있습니다. <b>처음 들어 있는 숫자는 예시</b>이니 받으신 견적으로 바꿔 넣어 주세요.</p>
     <div class="tg"><label><input type="checkbox" id="cTwo"> 두 곳 비교하기</label><label><input type="checkbox" id="cCouple"> 부부(2인) 입주</label></div>
     <table>
-      <tr class="hd"><th>항목</th><td>시설 A</td><td class="colB">시설 B</td></tr>
+      <tr class="hd"><th>시설 <small>담은 시설을 고르시면 공개된 비용을 불러옵니다</small></th><td><select class="cfac" id="cA_fac"><option value="">시설 A (직접 입력)</option></select></td><td class="colB"><select class="cfac" id="cB_fac"><option value="">시설 B (직접 입력)</option></select></td></tr>
+      <tr id="cNoteRow" style="display:none"><th>불러온 값 <small>공개 자료라 견적으로 고쳐 넣어 주세요</small></th><td id="cA_note" class="cnote"></td><td class="colB cnote" id="cB_note"></td></tr>
       <tr><th>보증금 <small>만 원 · 퇴소 때 돌려받는 돈</small></th><td><input type="number" min="0" step="1000" id="cA_dep" value="30000"></td><td class="colB"><input type="number" min="0" step="1000" id="cB_dep" value="10000"></td></tr>
       <tr><th>월 생활비·관리비 <small>만 원 · 1인 기준 견적</small></th><td><input type="number" min="0" step="10" id="cA_mon" value="180"></td><td class="colB"><input type="number" min="0" step="10" id="cB_mon" value="250"></td></tr>
       <tr class="cCp"><th>2인 추가 생활비 <small>만 원 · 부부일 때 더 내는 금액</small></th><td><input type="number" min="0" step="10" id="cA_add" value="60"></td><td class="colB"><input type="number" min="0" step="10" id="cB_add" value="80"></td></tr>
@@ -348,7 +350,7 @@ async function searchSilver(scroll) {
   } catch (e) { $("#scount").textContent = "불러오지 못했습니다"; $("#slist").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 // 비교 (실버타운·양로원끼리만, 최대 5곳)
-function drawStray() { $("#strayN").textContent = spicks.length; $("#stray").classList.toggle("show", spicks.length > 0); }
+function drawStray() { $("#strayN").textContent = spicks.length; $("#stray").classList.toggle("show", spicks.length > 0); if (typeof refreshCalcFac === "function" && document.querySelector("#cA_fac")) refreshCalcFac(); }
 function setSpickBtns(id) {
   document.querySelectorAll(`[data-spick="${id}"]`).forEach((b) => { const on = spicks.includes(String(id)); b.classList.toggle("on", on); b.textContent = on ? "✓ 비교에 담음" : "+ 비교 담기"; });
 }
@@ -379,7 +381,7 @@ $("#strayGo").addEventListener("click", async () => {
       ${line("운영 주체", (r) => esc(r.operator || "–"))}
       ${line("", (r) => `<button class="btn" type="button" data-sunpick="${r.sid}">빼기</button>`)}
     </table></div>
-    <div class="acts"><button class="btn pri" type="button" data-askai="${rows.map((r) => r.sid).join(",")}">💬 비교한 곳 AI에게 묻기</button></div>
+    <div class="acts"><button class="btn pri" type="button" data-askai="${rows.map((r) => r.sid).join(",")}">💬 비교한 곳 AI에게 묻기</button><button class="btn" type="button" id="toCalc">🧮 총비용 계산기로 비교</button></div>
     <p class="note">보증금과 8가지 항목은 공개 자료나 시설이 보내 준 정보를 옮긴 것이라 지금과 다를 수 있습니다. 평형·인원·식사 횟수에 따라 비용이 크게 달라지니 시설에 문의하시고, 보증금 반환·퇴소 조건은 계약서로 꼭 확인하시길 권해 드립니다.</p>`, true);
   } catch (e) { show("오류", `<p>${esc(e.message)}</p>`); }
 });
@@ -507,13 +509,53 @@ function calcOne(c) {
   const dep = cv(c + "_dep") * 1e4, interest = dep * rate * yr;
   return { month, year1: month * 12, total, interest, dep, all: total + interest, permonth: (total + interest) / (yr * 12), yr };
 }
+// 담은 시설에서 공개된 비용 불러오기 (글로 된 값에서 숫자만 어림으로 뽑음)
+const facName = (c) => { const id = $(`#c${c}_fac`).value; return id ? silverCache.get(id)?.name || "" : ""; };
+function manwon(t) {
+  t = String(t || "").replace(/,/g, "");
+  let m = t.match(/(\d+(?:\.\d+)?)\s*억(?:\s*(\d+)\s*천)?(?:\s*(\d+)\s*만)?/);
+  if (m) return Math.round(+m[1] * 10000 + (m[2] ? +m[2] * 1000 : 0) + (m[3] ? +m[3] : 0));
+  m = t.match(/(\d+)\s*천\s*만/); if (m) return +m[1] * 1000;
+  m = t.match(/(\d+(?:\.\d+)?)\s*만/); return m ? Math.round(+m[1]) : null;
+}
+function monthlyOf(t) { t = String(t || "").replace(/,/g, ""); const m = t.match(/월\s*(\d+(?:\.\d+)?)\s*만/); return m ? Math.round(+m[1]) : (/억/.test(t) ? null : manwon(t)); }
+function fillFac(c) {
+  const id = $(`#c${c}_fac`).value, r = id ? silverCache.get(id) : null, note = $(`#c${c}_note`);
+  if (!r) { note.innerHTML = ""; drawNoteRow(); drawCalc(); return; }
+  const got = [], i = r.info || {};
+  if (r.kind !== "housing") { note.innerHTML = `${esc(r.kind_nm)}은 소득·나이에 따라 비용이 달라 공개된 금액이 없습니다. 시설에 물어보신 금액을 넣어 주세요.`; drawNoteRow(); drawCalc(); return; }
+  const dep = r.price_status === "공개" ? manwon(r.price_deposit) : null;
+  if (dep != null) { $(`#c${c}_dep`).value = dep; got.push(`보증금 ${won(dep * 1e4)}`); }
+  const mon = monthlyOf(i.monthly);
+  if (mon != null) { $(`#c${c}_mon`).value = mon; got.push(`월 ${num(mon)}만원`); }
+  const mt = `${i.meals || ""} ${i.monthly || ""}`;
+  const mc = mt.match(/(\d+)\s*식/);
+  if (/포함/.test(mt) && /식/.test(mt) && !/식[대비]\s*별도/.test(mt)) { $(`#c${c}_meal`).value = 0; got.push(`식사 포함${mc ? ` (월 ${mc[1]}식)` : ""}`); }
+  else if (mc && /별도/.test(mt)) { $(`#c${c}_meal`).value = mc[1]; got.push(`식사 월 ${mc[1]}식 별도`); }
+  else if (/식[대비]\s*별도/.test(mt)) got.push("식대 별도");
+  note.innerHTML = got.length ? `${got.join(" · ")} (공개 자료 최저가)` : "공개된 비용이 없어요. 받으신 견적을 넣어 주세요.";
+  drawNoteRow(); drawCalc();
+}
+const drawNoteRow = () => { $("#cNoteRow").style.display = $("#cA_fac").value || ($("#cTwo").checked && $("#cB_fac").value) ? "" : "none"; };
+async function refreshCalcFac() {
+  const miss = spicks.filter((id) => !silverCache.has(id));
+  if (miss.length) { try { (await api({ mode: "silver", ids: miss.join(",") })).rows.forEach((r) => silverCache.set(String(r.sid), r)); } catch {} }
+  ["A", "B"].forEach((c) => {
+    const sel = $(`#c${c}_fac`), cur = sel.value;
+    sel.innerHTML = `<option value="">시설 ${c} (직접 입력)</option>` + spicks.filter((id) => silverCache.has(id)).map((id) => `<option value="${id}">${esc(silverCache.get(id).name)}</option>`).join("")
+      + (spicks.length ? "" : `<option value="" disabled>목록에서 '+ 비교 담기'를 누르시면 여기에 나옵니다</option>`);
+    sel.value = spicks.includes(cur) ? cur : "";
+  });
+  drawCalc();
+}
 function drawCalc() {
   const two = $("#cTwo").checked;
   $("#calc").classList.toggle("two", two);
   document.querySelectorAll(".cCp").forEach((x) => (x.style.display = $("#cCouple").checked ? "" : "none"));
   const A = calcOne("A"), B = two ? calcOne("B") : null, yr = A.yr;
+  const nmA = facName("A") || "시설 A", nmB = facName("B") || "시설 B";
   const row = (l, f, cls = "", sub = "") => `<tr class="res ${cls}"><th>${l}${sub ? `<small>${sub}</small>` : ""}</th><td><b>${f(A)}</b></td><td class="colB">${B ? `<b>${f(B)}</b>` : ""}</td></tr>`;
-  $("#cOut").innerHTML = `<tr class="hd"><th>결과</th><td>시설 A</td><td class="colB">시설 B</td></tr>`
+  $("#cOut").innerHTML = `<tr class="hd"><th>결과</th><td>${esc(nmA)}</td><td class="colB">${esc(nmB)}</td></tr>`
     + row("한 달 내는 돈", (x) => won(x.month), "big", "생활비·식비·사용료, 첫해 기준")
     + row("1년", (x) => won(x.year1))
     + row(`${yr}년 동안 내는 돈`, (x) => won(x.total), "", `해마다 ${cv("_rise")}%씩 오른다고 보고`)
@@ -521,7 +563,7 @@ function drawCalc() {
     + row(`${yr}년 실제 비용`, (x) => won(x.all), "big", "내는 돈 + 보증금 이자")
     + row("한 달로 나누면", (x) => won(x.permonth), "", "실제 비용 ÷ 개월 수")
     + row("퇴소 때 돌려받을 보증금", (x) => won(x.dep), "", "계약 조건에 따라 다름")
-    + (B ? `<tr class="res"><th colspan="3" style="width:auto">${yr}년 실제 비용은 ${A.all === B.all ? "두 곳이 같습니다" : `<b>시설 ${A.all < B.all ? "A" : "B"}</b>가 ${won(Math.abs(A.all - B.all))} 적습니다 (한 달 약 ${won(Math.abs(A.all - B.all) / (yr * 12))})`}.</th></tr>` : "");
+    + (B ? `<tr class="res"><th colspan="3" style="width:auto">${yr}년 실제 비용은 ${A.all === B.all ? "두 곳이 같습니다" : `<b>${esc(A.all < B.all ? nmA : nmB)}</b> 쪽이 ${won(Math.abs(A.all - B.all))} 적습니다 (한 달 약 ${won(Math.abs(A.all - B.all) / (yr * 12))})`}.</th></tr>` : "");
 }
 function calcToUrl() {
   const u = new URLSearchParams(location.search);
@@ -534,14 +576,23 @@ function calcToUrl() {
   CK.forEach((k) => { if (u.has("c" + k)) $("#c" + k).value = u.get("c" + k); });
   if (u.get("c2") === "1") $("#cTwo").checked = true;
   if (u.get("cc") === "1") $("#cCouple").checked = true;
-  $("#calc").addEventListener("input", drawCalc);
+  $("#calc").addEventListener("input", (e) => { if (!e.target.classList.contains("cfac")) drawCalc(); });
+  $("#cA_fac").addEventListener("change", () => fillFac("A"));
+  $("#cB_fac").addEventListener("change", () => fillFac("B"));
+  $("#cTwo").addEventListener("change", drawNoteRow);
+  document.addEventListener("click", (e) => {
+    if (e.target.id !== "toCalc") return;
+    const hs = spicks.filter((id) => silverCache.get(id)?.kind === "housing"), pick = (hs.length >= 2 ? hs : spicks).slice(0, 2);
+    dlg.close(); $("#cTwo").checked = pick.length > 1;
+    refreshCalcFac().then(() => { $("#cA_fac").value = pick[0] || ""; fillFac("A"); if (pick[1]) { $("#cB_fac").value = pick[1]; fillFac("B"); } $("#calc").scrollIntoView({ behavior: "smooth" }); });
+  });
   $("#cShare").addEventListener("click", async () => {
     const link = calcToUrl();
     try { await navigator.clipboard.writeText(link); $("#cShare").textContent = "✓ 링크를 복사했습니다"; }
     catch { prompt("아래 링크를 복사해 주세요", link); }
     setTimeout(() => ($("#cShare").textContent = "🔗 이 계산 링크 복사"), 2500);
   });
-  drawCalc();
+  refreshCalcFac();
   if (location.hash === "#calc") setTimeout(() => $("#calc").scrollIntoView(), 300);
 })();
 // ---------- 시작 ----------
