@@ -52,7 +52,7 @@ export default async function handler(req, res) {
     if (!sido) {
       const cnt = await toolCounts(null), bySido = new Map();
       for (const [k, n] of cnt) { const s = k.split("-")[0]; bySido.set(s, (bySido.get(s) || 0) + n); }
-      const body = GUIDE + `<div class="panel"><h2>우리 지역 복지용구 사업소 찾기</h2><div class="chips">${regs.filter((r) => bySido.get(r.cd)).map((r) => `<a href="/tool/${r.cd}">${esc(r.nm)} <span class="muted">${num(bySido.get(r.cd))}</span></a>`).join("")}</div></div>`;
+      const body = GUIDE + `<div class="panel"><h2>우리 지역 복지용구 사업소 찾기</h2><div class="chips">${regs.filter((r) => bySido.get(r.cd)).map((r) => `<a href="/tool/${r.cd}">${esc(r.nm)} <span class="muted">${num(bySido.get(r.cd))}</span></a>`).join("")}</div></div><p class="muted">🏢 복지용구사업소 창업을 준비하시나요? <a href="/biz/tool">지역별 사업소 수·고령 인구 비교 (케어온길 비즈) ›</a></p>`;
       return send(res, 200, page({ title: "복지용구 구입·대여 방법과 사업소 찾기 (2026) — 전동침대·휠체어·보행기 15%만 | 케어온길",
         desc: "장기요양등급이 있으면 전동침대·휠체어·욕창예방매트리스·보행기 등을 연 160만 원 한도에서 본인부담 15%로 구입·대여할 수 있습니다. 품목, 이용 방법, 지역별 복지용구 사업소를 정리했습니다.",
         canonical: "/tool", crumbs: [{ nm: "케어온길", href: "/" }, { nm: "복지용구", href: "/tool" }], body }));
@@ -63,7 +63,7 @@ export default async function handler(req, res) {
       const list = S.sggs.filter((g) => cnt.get(`${sido}-${g.cd}`));
       const body = `<div class="panel"><h1>${esc(S.nm)} 복지용구 사업소</h1><p>시·군·구를 고르시면 장기요양 복지용구 사업소의 이름·주소·전화번호를 보실 수 있습니다.</p>
         <div class="chips">${list.map((g) => `<a href="/tool/${sido}/${g.cd}">${esc(g.nm)} <span class="muted">${num(cnt.get(`${sido}-${g.cd}`))}</span></a>`).join("") || `<p class="muted">등록된 사업소가 없습니다.</p>`}</div>
-        <div class="btns"><a class="btn" href="/tool">복지용구 이용 방법 보기</a></div></div>`;
+        <div class="btns"><a class="btn" href="/tool">복지용구 이용 방법 보기</a></div><p class="muted" style="margin-top:14px">🏢 복지용구사업소 창업을 준비하시나요? <a href="/biz/tool/${sido}">지역별 사업소 수·고령 인구 비교 (케어온길 비즈) ›</a></p></div>`;
       return send(res, 200, page({ title: `${S.nm} 복지용구 사업소 — 시·군·구별 목록 | 케어온길`, desc: `${S.nm} 장기요양 복지용구 사업소를 시·군·구별로 찾아보세요. 전동침대·휠체어·보행기 등을 등급이 있으면 15%로 구입·대여할 수 있습니다.`,
         canonical: `/tool/${sido}`, crumbs: [{ nm: "케어온길", href: "/" }, { nm: "복지용구", href: "/tool" }, { nm: S.nm, href: `/tool/${sido}` }], body }));
     }
@@ -76,7 +76,7 @@ export default async function handler(req, res) {
       <p>장기요양등급이 있으시면 아래 사업소에서 장기요양인정서를 보여 주고 전동침대·휠체어·욕창예방매트리스·보행기 등을 <b>연 160만 원 한도, 본인부담 15%</b>(감경 9%·6%, 기초생활수급자 면제)로 구입·대여하실 수 있습니다.</p>
       <div class="tbl"><table><tr><th>사업소</th><th>전화</th></tr>${rows.map((r) => `<tr><td><b>${esc(r.name)}</b><br><span class="muted">${esc([r.addr, r.addr_detail].filter(Boolean).join(" ") || "주소 수집 중")}</span></td><td class="n">${r.tel ? `<a href="tel:${esc(r.tel.replace(/[^\d-]/g, ""))}">${esc(r.tel)}</a>` : "–"}</td></tr>`).join("")}</table></div>
       <p class="muted">국민건강보험공단에 장기요양기관(복지용구)으로 등록된 사업소입니다. 취급 품목과 재고, 방문 상담 가능 여부는 사업소마다 다르니 전화로 확인해 주세요. 케어온길은 사업소를 소개·추천하지 않으며 수수료를 받지 않습니다.</p>
-      <div class="btns"><a class="btn pri" href="/tool">복지용구 이용 방법</a><a class="btn" href="/tool/${sido}">${esc(S.nm)} 다른 지역</a><a class="btn" href="/area/${sido}">${esc(S.nm)} 요양기관 현황</a></div></div>`;
+      <div class="btns"><a class="btn pri" href="/tool">복지용구 이용 방법</a><a class="btn" href="/tool/${sido}">${esc(S.nm)} 다른 지역</a><a class="btn" href="/area/${sido}">${esc(S.nm)} 요양기관 현황</a></div><p class="muted" style="margin-top:14px">🏢 복지용구사업소 창업을 준비하시나요? <a href="/biz/tool/${sido}">지역별 사업소 수·고령 인구 비교 (케어온길 비즈) ›</a></p></div>`;
     return send(res, 200, page({ title: `${place} 복지용구 사업소 ${rows.length}곳 — 전동침대·휠체어 대여 | 케어온길`,
       desc: `${place} 장기요양 복지용구 사업소 ${rows.length}곳의 주소·전화번호. 등급이 있으면 전동침대·휠체어·보행기 등을 15%로 구입·대여할 수 있습니다.`,
       canonical: `/tool/${sido}/${sgg}`, crumbs: [{ nm: "케어온길", href: "/" }, { nm: "복지용구", href: "/tool" }, { nm: S.nm, href: `/tool/${sido}` }, { nm: G.nm, href: `/tool/${sido}/${sgg}` }], body }));
