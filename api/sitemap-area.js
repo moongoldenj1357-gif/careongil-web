@@ -33,6 +33,10 @@ export default async function handler(req, res) {
     const since = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
     const hs = await sbAll(`ltc_hosps?select=ykiho&or=(list_seen.is.null,list_seen.gte.${since})&order=ykiho.asc`, 10000).catch(() => []);
     for (const h of hs) urls.push(`${SITE}/hosp/${encodeURIComponent(String(h.ykiho).replace(/=+$/, ""))}`);
+    // 실버타운·양로원 시·도별·시설별 페이지
+    for (const c of ["11", "26", "27", "28", "30", "31", "36", "41", "43", "44", "47", "48", "50", "51", "52", "12"]) urls.push(`${SITE}/silver/area/${c}`);
+    const sv = await sbAll(`silver_facilities?select=id&order=id.asc`, 10000).catch(() => []);
+    for (const x of sv) urls.push(`${SITE}/silver/${x.id}`);
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq></url>`).join("\n")}\n</urlset>\n`;
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
