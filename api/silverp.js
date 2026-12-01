@@ -4,6 +4,7 @@
 //  화면에서 찾기·비교는 /silver (silver.html). 자료: 보건복지부 노인복지시설 현황 + 공개 자료 조사(info). CDN 하루 캐시.
 import { sb } from "../lib/db.js";
 import { esc, num, page, send } from "./area.js";
+import { geocode } from "../lib/kakao.js";
 
 export const config = { maxDuration: 20 };
 const SITE = "https://www.careongil.kr";
@@ -49,6 +50,34 @@ function infoHtml(r) {
     <p class="muted">${src}. 지금과 다를 수 있고, 특히 보증금 반환과 퇴소 조건은 계약서로 꼭 확인하시길 권해 드립니다.</p></div>`;
 }
 
+
+// 시설 주변(약 3km) 장기요양기관: 주소를 좌표로 바꾼 뒤 가까운 순으로 (추천 아님)
+const CARE = [["visit_care", "방문요양", "요양보호사가 집(실버타운 방)으로 와서 식사·목욕·청소 등을 돕습니다"], ["daycare", "주야간보호", "낮 동안 센터에서 돌봄·프로그램을 받고 저녁에 돌아옵니다"], ["visit_nurse", "방문간호", "간호사가 와서 상처·투약·건강 상태를 살핍니다"], ["home", "요양원", "돌봄이 많이 필요해져 옮기셔야 할 때 알아보시는 시설입니다"]];
+const km = (a, b, c, d) => { const R = 6371, x = ((c - a) * Math.PI) / 180, y = ((d - b) * Math.PI) / 180; const h = Math.sin(x / 2) ** 2 + Math.cos((a * Math.PI) / 180) * Math.cos((c * Math.PI) / 180) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+async function nearCare(addr) {
+  const g = await Promise.race([geocode(addr), new Promise((r) => setTimeout(() => r(null), 4000))]).catch(() => null);
+  if (!g) return null;
+  const d = 0.035, since = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
+  const rows = await sb(`ltc_insts?select=sym,pttn,name,kind,eval_grade,capacity,lat,lng&kind=in.(visit_care,daycare,visit_nurse,home)&lat=gte.${g.lat - d}&lat=lte.${g.lat + d}&lng=gte.${g.lng - d * 1.25}&lng=lte.${g.lng + d * 1.25}&or=(list_seen.is.null,list_seen.gte.${since})&limit=1000`).catch(() => []);
+  const out = {};
+  for (const [k] of CARE) out[k] = rows.filter((x) => x.kind === k).map((x) => ({ ...x, km: km(g.lat, g.lng, x.lat, x.lng) })).filter((x) => x.km <= 3).sort((a, b) => a.km - b.km);
+  return out;
+}
+function careHtml(r, cd, near) {
+  const kmT = (v) => (v < 1 ? `${Math.round(v * 1000 / 50) * 50}m` : `${v.toFixed(1)}km`);
+  const lists = near ? CARE.map(([k, nm, about]) => { const xs = near[k] || [];
+    return `<h3 style="margin:14px 0 4px;font-size:1rem">${nm} <span class="muted" style="font-weight:400">· 3km 안 ${num(xs.length)}곳</span></h3><p class="muted" style="margin:0 0 6px">${about}</p>
+      ${xs.length ? `<div class="tbl"><table><tr><th>기관</th><th class="n">거리</th>${k === "home" || k === "daycare" ? `<th class="n">정원</th>` : ""}<th class="n">평가</th></tr>
+      ${xs.slice(0, k === "visit_care" || k === "daycare" ? 5 : 3).map((x) => `<tr><td><a href="/inst/${x.sym}-${x.pttn}">${esc(x.name)}</a></td><td class="n">${kmT(x.km)}</td>${k === "home" || k === "daycare" ? `<td class="n">${num(x.capacity)}</td>` : ""}<td class="n">${x.eval_grade ? esc(x.eval_grade) : "–"}</td></tr>`).join("")}</table></div>` : ""}
+      ${cd ? `<p style="margin:4px 0 0"><a href="/?sido=${cd}&kind=${k}">${nm} 더 찾기 ›</a></p>` : ""}`; }).join("") : "";
+  return `<div class="panel" id="care"><h2>입주 후 돌봄이 필요해지면</h2>
+  <p>실버타운·양로원에 사시다가 몸이 불편해지시면, <a href="/grade">장기요양등급</a>을 받아 아래 같은 <b>장기요양 서비스</b>를 이용하시는 방법이 있습니다. 등급이 있으면 비용의 대부분을 장기요양보험이 냅니다 (집에서 받는 서비스는 보통 15%만 본인부담).</p>
+  <ul class="ck"><li>계약 전에 <b>외부 방문요양·방문간호를 받을 수 있는지</b>, 시설 안에 연계 서비스가 있는지 물어보세요.</li>
+    <li>돌봄이 많이 필요해지면 <b>퇴소해야 하는 기준</b>(예: 혼자 식사·거동이 어려울 때)이 계약서에 있는지 확인하세요.</li>
+    <li>등급 신청은 국민건강보험공단(1577-1000)에 하시고, 판정까지 보통 한 달쯤 걸립니다.</li></ul>
+  ${near ? `<p class="muted" style="margin-top:10px">이 시설 주소에서 가까운 순서입니다 (직선거리, 추천이 아님). 평가는 공단 기관평가 A~E입니다.</p>${lists}` : cd ? `<div class="btns"><a class="btn" href="/?sido=${cd}&kind=visit_care">방문요양 찾기</a><a class="btn" href="/?sido=${cd}&kind=daycare">주야간보호 찾기</a><a class="btn" href="/?sido=${cd}&kind=home">요양원 찾기</a></div>` : ""}</div>`;
+}
+
 async function areaPage(res, cd) {
   const nms = SIDO[cd];
   const rows = await sb(`silver_facilities?select=${COLS}&sido=in.(${encodeURIComponent(nms.map((x) => `"${x}"`).join(","))})&order=name.asc&limit=1000`);
@@ -77,9 +106,11 @@ async function facPage(res, id) {
   if (!r) return send(res, 404, page({ title: "찾을 수 없는 시설입니다 | 케어온길", desc: "시설 정보를 찾지 못했습니다.", canonical: "/silver", robots: "noindex", crumbs: crumbs0,
     body: `<div class="panel"><h1>시설을 찾지 못했습니다</h1><div class="btns"><a class="btn pri" href="/silver">실버타운·양로원 찾기</a></div></div>` }));
   const cd = sidoCd(r.sido), st = saleType(r), home = site(r.homepage), unit = r.kind === "housing" ? "세대" : "명";
+  const nearP = r.addr ? nearCare(r.addr) : Promise.resolve(null);
   const peers = cd ? (await sb(`silver_facilities?select=id,kind,name,sgg,capacity&sido=in.(${encodeURIComponent(SIDO[cd].map((x) => `"${x}"`).join(","))})&kind=eq.${r.kind}&id=neq.${r.id}&order=name.asc&limit=300`).catch(() => [])) : [];
   const near = peers.filter((p) => p.sgg && p.sgg === r.sgg), far = peers.filter((p) => !(p.sgg && p.sgg === r.sgg));
   const list = [...near, ...far].slice(0, 12);
+  const care = await nearP;
   const place = [r.sido, r.sgg].filter(Boolean).join(" ");
   const ml = r.addr ? `https://map.kakao.com/?q=${encodeURIComponent(r.addr)}` : null;
   const body = `<h1>${esc(r.name)}</h1>
@@ -103,8 +134,7 @@ ${infoHtml(r)}
   <tr><th>운영 주체</th><td>${esc(r.operator || "–")}</td></tr></table></div>
   <p class="muted">${ABOUT[r.kind] || ""}</p></div>
 ${CHECK}
-<div class="panel"><h2>몸이 불편해지시면</h2><p>실버타운·양로원에 사시면서도 <a href="/grade">장기요양등급</a>을 받으시면 방문요양 같은 서비스를 이용하실 수 있는 경우가 많습니다. 다만 시설마다 규정이 달라, 돌봄이 많이 필요해지면 요양원으로 옮기셔야 할 수도 있습니다.</p>
-  <div class="btns">${cd ? `<a class="btn" href="/?sido=${cd}&kind=visit_care">${esc(r.sido)} 방문요양 찾기</a><a class="btn" href="/?sido=${cd}&kind=home">${esc(r.sido)} 요양원 찾기</a>` : ""}</div></div>
+${careHtml(r, cd, care)}
 ${list.length ? `<div class="panel"><h2>${esc(r.sido)}의 다른 ${SHORT[r.kind]}</h2><div class="tbl"><table><tr><th>시설</th><th>지역</th><th class="n">${r.kind === "housing" ? "세대" : "정원"}</th></tr>
   ${list.map((p) => `<tr><td><a href="/silver/${p.id}">${esc(p.name)}</a></td><td>${esc(p.sgg || "")}</td><td class="n">${num(p.capacity)}</td></tr>`).join("")}</table></div>
   ${cd ? `<p><a href="/silver/area/${cd}">${esc(r.sido)} 실버타운·양로원 모두 보기 ›</a></p>` : ""}</div>` : ""}
