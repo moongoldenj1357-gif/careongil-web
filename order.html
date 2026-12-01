@@ -61,8 +61,8 @@ function lookupForm(msg = "") {
   };
 }
 // 카드사 등록(심사)이 아직 끝나지 않은 카드. 모두 승인되면 "" 로 비우면 안내가 사라짐
-const CARD_PENDING = "KB국민·삼성·롯데";
-const cardNote = () => CARD_PENDING ? `<p class="note" style="font-size:.88rem;margin:10px 0">💳 <b>${CARD_PENDING}카드</b>는 카드사 등록을 마무리하는 중이라 지금은 결제가 되지 않을 수 있습니다. 그 밖의 카드(BC·신한·현대·농협·우리·하나), 간편결제, 계좌 입금은 바로 이용하실 수 있습니다.</p>` : "";
+const CARD_PENDING = "삼성";
+const cardNote = () => CARD_PENDING ? `<p class="note" style="font-size:.88rem;margin:10px 0">💳 <b>${CARD_PENDING}카드</b>는 카드사 등록을 마무리하는 중이라 지금은 결제가 되지 않을 수 있습니다. 그 밖의 카드(KB국민·BC·신한·현대·롯데·농협·우리·하나), 간편결제, 계좌 입금은 바로 이용하실 수 있습니다.</p>` : "";
 async function load() {
   const r = await fetch("/api/order?t=" + encodeURIComponent(t));
   const o = await r.json().catch(() => ({}));
