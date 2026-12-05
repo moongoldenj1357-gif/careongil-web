@@ -21,6 +21,8 @@ h1{font-size:1.5rem;margin:0 0 4px;line-height:1.35}
 h2{font-size:1.2rem;margin:34px 0 10px;padding-top:14px;border-top:2px solid var(--main-soft)}
 h3{font-size:1rem;margin:20px 0 6px}
 .meta{color:var(--sub);font-size:.9rem}
+.brand{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:.85rem;color:var(--sub)}.brand svg{width:22px;height:22px;flex:none}.brand b{color:#2f6b4f;font-weight:800}.brand .tag{margin-left:auto}
+
 .lead{background:var(--main-soft);border-radius:12px;padding:14px 16px;margin:16px 0}
 .lead li{margin:6px 0}.doc ul{padding-left:20px}.doc li{margin:4px 0}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
@@ -64,7 +66,7 @@ tr.me td{background:#fff7e0;font-weight:700}
 @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 .asktip{background:var(--main-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;margin:12px 0}
 @media print{
-  @page{size:A4;margin:14mm}
+  @page{size:A4;margin:14mm 14mm 16mm;@bottom-center{content:"케어온길 비즈 · www.careongil.kr/biz";font-size:8pt;color:#9a9a9a}@bottom-right{content:counter(page) " / " counter(pages);font-size:8pt;color:#9a9a9a}}
   body{background:#fff;font-size:12px}
   .bar,.noprint{display:none!important}
   .doc{border:0;padding:0;margin:0}
@@ -162,7 +164,7 @@ function render(R) {
   const slow = newO != null && S.occ != null && S.occ - newO >= 5;
   const wq = gA?.wait && S.wait && gA.wait / S.wait >= 0.4 ? "대기는 평가가 좋은 기관에 몰려 있습니다" : F.waitTop && S.wait >= 10 && F.waitTop.w2 / S.wait >= 0.5 ? "대기는 몇몇 기관에 몰려 있습니다" : null;
   const tail = slow && wq ? [`새로 들어가는 기관은 채우는 데 시간이 걸리고, ${wq}`] : slow ? ["새로 들어가는 기관은 채우는 데 시간이 걸립니다"] : wq ? [wq] : [];
-  let h = `<p class="meta">케어온길 지역 리포트 · ${esc(R.product_nm)}<span class="tag">신청번호 ${esc(R.no)}</span></p>
+  let h = `<p class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="40" r="17" fill="#f5a35c"/><path d="M14 52 C 14 72, 30 84, 50 84 C 70 84, 86 72, 86 52" fill="none" stroke="#2f6b4f" stroke-width="12" stroke-linecap="round"/></svg><span><b>케어온길 비즈</b> · 지역 분석 리포트 · ${esc(R.product_nm)}</span><span class="tag">신청번호 ${esc(R.no)}</span></p>
     <h1>${esc(place)} · ${esc(KN)}</h1>
     <p class="meta">발행 ${new Date(R.made_at).toLocaleDateString("ko-KR")} · 기관 자료 국민건강보험공단 공개 정보 · 인구 행정안전부 주민등록인구(${esc(R.popYm || "")})</p>
     <p style="font-size:1.05rem;margin:14px 0 0"><b>${esc(one)}</b>${tail.length ? ` ${esc(tail[0])}.` : ""}</p>`;
