@@ -1,6 +1,7 @@
 // 케어온길 비즈 · 복지용구사업소 창업 입지 참고 (무료, 검색엔진용 서버 렌더 페이지)
 //  /biz/tool          → /api/biztool            시·도별 복지용구사업소 수와 고령 인구 대비 밀도
 //  /biz/tool/{sido}   → /api/biztool?sido=41    시·군·구별 비교 (사업소 수·65세 이상 1만 명당·재가기관 수·최근 3년 신규)
+//  /biz/tool/compare?r=41-285,41-650 → /api/biztool?cmp=1&r=…  후보 지역 2~3곳 나란히 비교 (무료, 검색 노출 안 함)
 //  자료: ltc_insts(공단 장기요양기관, kind=tool·재가 종류), pop_sgg(행안부 주민등록 인구). 하루 캐시.
 //  /biz(상품·결제 화면)는 건드리지 않음.
 import { sb } from "../lib/db.js";
@@ -44,7 +45,7 @@ async function nationPage(res) {
     <div class="panel"><h2>시·도별 (65세 이상 1만 명당 사업소 적은 순)</h2><div class="tbl"><table><tr><th>시·도</th><th class="n">사업소</th><th class="n">65세 이상</th><th class="n">1만 명당</th></tr>
       ${rows.map((x) => `<tr><td><a href="/biz/tool/${x.s.cd}">${esc(x.s.nm)}</a></td><td class="n">${num(x.n)}</td><td class="n">${num(x.p)}</td><td class="n">${x.d ?? "–"}</td></tr>`).join("")}</table></div></div>
     ${GUIDE}
-    <div class="btns"><a class="btn pri" href="/biz">케어온길 비즈 (요양원·주야간보호 지역 분석)</a><a class="btn" href="/tool">복지용구 이용 안내 (보호자용)</a></div>
+    <div class="btns"><a class="btn pri" href="/biz/tool/compare">⚖️ 후보 지역 2~3곳 비교하기</a><a class="btn" href="/biz">케어온길 비즈 (요양원·주야간보호 지역 분석)</a><a class="btn" href="/tool">복지용구 이용 안내 (보호자용)</a></div>
     ${NOTE(pop.ym)}`;
   return send(res, 200, page({ title: "복지용구사업소 창업 지역 분석 — 시·도별 사업소 수·고령 인구 대비 밀도 | 케어온길 비즈",
     desc: `전국 복지용구사업소 ${num(totT)}곳을 시·도·시·군·구별로 65세 이상 인구 대비 밀도, 재가기관 수, 최근 3년 신규 지정과 함께 비교합니다. 복지용구사업소 창업 입지 검토용 무료 참고 자료.`,
@@ -106,15 +107,92 @@ async function sidoPage(res, sido) {
       <p class="muted">재가기관 = 방문요양·주야간보호·방문목욕·방문간호·단기보호 기관 수. '목록'을 누르시면 그 지역 복지용구사업소의 이름·주소·전화를 보실 수 있습니다.</p></div>
     ${GUIDE}
     <div class="panel"><h2>다른 시·도</h2><p>${regs.filter((s) => s.cd !== sido).map((s) => `<a href="/biz/tool/${s.cd}">${esc(s.nm)}</a>`).join(" · ")}</p></div>
-    <div class="btns"><a class="btn pri" href="/biz?sido=${sido}">${esc(S.nm)} 요양원·주야간보호 지역 요약</a><a class="btn" href="/biz/tool">전국 비교</a></div>
+    <div class="btns"><a class="btn pri" href="/biz/tool/compare?r=${rows.filter((x) => !x.city && x.n != null && x.g.cd).slice(0, 2).map((x) => `${sido}-${x.g.cd}`).join(",")}">⚖️ 후보 지역 2~3곳 비교하기</a><a class="btn" href="/biz?sido=${sido}">${esc(S.nm)} 요양원·주야간보호 지역 요약</a><a class="btn" href="/biz/tool">전국 비교</a></div>
     ${NOTE(pop.ym)}`;
   return send(res, 200, page({ title: `${S.nm} 복지용구사업소 창업 지역 분석 — 시·군·구별 사업소 수·고령 인구 대비 | 케어온길 비즈`,
     desc: `${S.nm} 복지용구사업소 ${num(T.n)}곳의 시·군·구별 분포. 65세 이상 1만 명당 사업소 수, 재가기관 수, 최근 3년 신규 지정을 비교한 창업 입지 참고 자료.`,
     canonical: `/biz/tool/${sido}`, crumbs: [...crumbs0, { nm: S.nm, href: `/biz/tool/${sido}` }], body }));
 }
 
+// ───────── 후보 지역 2~3곳 비교 ─────────
+const KNM = { visit_care: "방문요양", daycare: "주야간보호", visit_bath: "방문목욕", visit_nurse: "방문간호", short: "단기보호" };
+async function regionData(regs, sido, sgg) {
+  const S = regs.find((s) => s.cd === sido), G = S?.sggs.find((g) => g.cd === sgg);
+  if (!S || !G) return null;
+  const since = new Date(Date.now() - 3 * 365.25 * 864e5).toISOString().slice(0, 10), old5 = new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10);
+  const [tools, homes, pop, sidoTools, sidoPop] = await Promise.all([
+    all(`ltc_insts?select=designated&kind=eq.tool&sido_cd=eq.${sido}&sgg_cd=eq.${sgg}&order=sym.asc,pttn.asc`, 3000),
+    all(`ltc_insts?select=kind,capacity,now_m,now_f&kind=in.(${HOME.join(",")})&sido_cd=eq.${sido}&sgg_cd=eq.${sgg}&order=sym.asc,pttn.asc`, 5000),
+    latestPop(sido), sb(`ltc_insts?select=sgg_cd&kind=eq.tool&sido_cd=eq.${sido}&limit=5000`).catch(() => []), null]);
+  const p = pop.rows.find((x) => x.sgg_cd === sgg) || {};
+  const sido65 = pop.rows.filter((x) => S.sggs.some((g) => g.cd === x.sgg_cd)).reduce((a, x) => a + (x.p65 || 0), 0);
+  const byK = Object.fromEntries(HOME.map((k) => [k, homes.filter((h) => h.kind === k).length]));
+  const dc = homes.filter((h) => h.kind === "daycare");
+  const dcNow = dc.reduce((a, h) => a + (h.now_m || 0) + (h.now_f || 0), 0), dcCap = dc.reduce((a, h) => a + (h.capacity || 0), 0);
+  const orphan = sidoTools.some((r) => r.sgg_cd && !S.sggs.some((g) => g.cd === r.sgg_cd)) && /\s/.test(G.nm)
+    && sidoTools.some((r) => r.sgg_cd && r.sgg_cd.slice(0, 2) === sgg.slice(0, 2) && !S.sggs.some((g) => g.cd === r.sgg_cd));
+  const n = tools.length, p65 = p.p65 ?? null, p80 = p.p65 != null ? (p.p80_89 || 0) + (p.p90 || 0) : null;
+  return { sido, sgg, nm: `${S.nm} ${G.nm}`, short: G.nm, n, new3: tools.filter((r) => r.designated && r.designated >= since).length,
+    old5: tools.filter((r) => r.designated && r.designated < old5).length, p65, p80, d: per(n, p65), sidoD: per(sidoTools.length, sido65),
+    home: homes.length, byK, hp: n ? Math.round((homes.length / n) * 10) / 10 : null, dcNow, dcCap, perNow: n ? Math.round((dcNow / n) * 10) / 10 : null, orphan, ym: pop.ym };
+}
+async function comparePage(res, q) {
+  const regs = await regionNames();
+  const picks = String(q.r || "").split(",").map((x) => x.trim()).filter((x) => /^\d{2}-\d{3}$/.test(x)).slice(0, 3);
+  const data = (await Promise.all(picks.map((x) => regionData(regs, ...x.split("-"))))).filter(Boolean);
+  const opts = (sel) => `<option value="">시·군·구 선택</option>` + regs.map((s) => `<optgroup label="${esc(s.nm)}">${s.sggs.map((g) => `<option value="${s.cd}-${g.cd}"${sel === `${s.cd}-${g.cd}` ? " selected" : ""}>${esc(s.nm.replace(/특별자치시|특별자치도|광역시|특별시|통합특별시/, ""))} ${esc(g.nm)}</option>`).join("")}</optgroup>`).join("");
+  const form = `<form class="panel noprint" method="get" action="/biz/tool/compare" onsubmit="var v=[...this.querySelectorAll('select')].map(s=>s.value).filter(Boolean);location.href='/biz/tool/compare?r='+v.join(',');return false">
+    <h2 style="margin-top:0">비교할 지역 고르기 (2~3곳)</h2>
+    <div style="display:grid;gap:8px">${[0, 1, 2].map((i) => `<select style="padding:9px;border:1px solid var(--line);border-radius:8px;font-size:1rem">${opts(picks[i])}</select>`).join("")}</div>
+    <p style="margin:10px 0 0"><button class="btn pri" type="submit">비교하기</button></p></form>`;
+  let body;
+  if (data.length < 2) {
+    body = `<h1>복지용구사업소 후보 지역 비교</h1><p>창업을 생각하시는 시·군·구를 2~3곳 고르시면 사업소 수, 고령 인구 대비 밀도, 주요 고객인 재가기관 규모를 나란히 비교해 드립니다. 무료입니다.</p>${form}${GUIDE}${NOTE(null)}`;
+  } else {
+    const best = (f, low) => { const v = data.map(f).filter((x) => x != null); if (v.length < 2) return () => ""; const t = low ? Math.min(...v) : Math.max(...v); return (x) => (x === t ? ' style="background:#e8f3ec;font-weight:800"' : ""); };
+    const row = (label, f, fmt, hl, sub = "") => { const h = hl ? best(f, hl === "low") : () => ""; return `<tr><th>${label}${sub ? `<small style="display:block;font-weight:400;color:var(--sub)">${sub}</small>` : ""}</th>${data.map((x) => `<td class="n"${h(f(x))}>${fmt(f(x), x)}</td>`).join("")}</tr>`; };
+    const N = (v) => (v == null ? "–" : num(v)), D = (v) => (v == null ? "–" : String(v));
+    const table = `<div class="tbl"><table><tr><th></th>${data.map((x) => `<th class="n">${esc(x.nm)}</th>`).join("")}</tr>
+      <tr><td colspan="${data.length + 1}" style="background:var(--main-soft,#eef5f0);font-weight:800">경쟁 (복지용구사업소)</td></tr>
+      ${row("사업소 수", (x) => x.n, N, "low")}
+      ${row("65세 이상 1만 명당 사업소", (x) => x.d, (v, x) => `${D(v)}곳 <small class="muted">(시·도 ${D(x.sidoD)})</small>`, "low", "낮을수록 고령 인구에 비해 사업소가 적음")}
+      ${row("최근 3년 새로 지정", (x) => x.new3, N, null, "새 사업소가 계속 들어오는지")}
+      ${row("5년 넘게 운영 중", (x) => x.old5, N, null, "자리 잡은 기존 사업소")}
+      <tr><td colspan="${data.length + 1}" style="background:var(--main-soft,#eef5f0);font-weight:800">수요 (고령 인구·재가 이용자)</td></tr>
+      ${row("65세 이상 인구", (x) => x.p65, N, "high")}
+      ${row("80세 이상 인구", (x) => x.p80, N, "high")}
+      ${row("재가기관 수", (x) => x.home, N, "high", "방문요양·주야간보호·방문목욕·방문간호·단기보호")}
+      ${HOME.map((k) => row(`　${KNM[k]}`, (x) => x.byK[k], N, null)).join("")}
+      ${row("주야간보호 이용자 (현원)", (x) => x.dcNow, (v, x) => `${N(v)}명 <small class="muted">/ 정원 ${N(x.dcCap)}</small>`, "high")}
+      <tr><td colspan="${data.length + 1}" style="background:var(--main-soft,#eef5f0);font-weight:800">사업소 하나가 맡을 수 있는 규모</td></tr>
+      ${row("재가기관 ÷ 사업소", (x) => x.hp, D, "high", "높을수록 사업소 하나당 연계할 재가기관이 많음")}
+      ${row("주야간 이용자 ÷ 사업소", (x) => x.perNow, D, "high")}
+      </table></div>`;
+    const lines = data.map((x) => {
+      const dTxt = x.d == null ? "" : x.sidoD && x.d < x.sidoD * 0.8 ? "고령 인구에 비해 사업소가 시·도 평균보다 <b>적은 편</b>" : x.sidoD && x.d > x.sidoD * 1.2 ? "고령 인구에 비해 사업소가 시·도 평균보다 <b>많은 편</b>" : "사업소 밀도가 시·도 평균과 <b>비슷</b>";
+      return `<li><b>${esc(x.nm)}</b>: ${dTxt}이고, 최근 3년 새 사업소 ${num(x.new3)}곳 · 재가기관 ${num(x.home)}곳입니다.${x.orphan ? ' <span class="muted">(구가 새로 나뉜 지역이라 옛 시 코드로 등록된 사업소가 빠져 있을 수 있습니다)</span>' : ""} <a href="/tool/${x.sido}/${x.sgg}">사업소 목록 ›</a></li>`;
+    }).join("");
+    body = `<style>@media print{header,footer,.crumbs,.noprint,.btns{display:none!important}}</style>
+      <h1>복지용구사업소 후보 지역 비교 — ${data.map((x) => esc(x.short)).join(" · ")}</h1>
+      <div class="panel"><h2>한눈에</h2><ul>${lines}</ul>
+        <p class="muted">초록 칸은 해당 줄에서 가장 유리해 보이는 값(경쟁은 적을수록, 수요는 많을수록)입니다. 참고 표시일 뿐 판단 근거가 아닙니다.</p></div>
+      <div class="panel"><h2>비교표</h2>${table}</div>
+      <div class="btns noprint"><button class="btn pri" type="button" onclick="window.print()">🖨 인쇄·PDF 저장</button><button class="btn" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>this.textContent='✓ 링크를 복사했습니다')">🔗 이 비교 링크 복사</button></div>
+      ${form}
+      <div class="panel"><h2>숫자만으로는 알 수 없는 것</h2><ul class="ck">
+        <li>이웃 시·군·구 사업소가 배송·대여로 이미 맡고 있는지 (복지용구는 지역을 넘어 배송하는 경우가 많습니다)</li>
+        <li>사무실·창고 임대료와 대여 품목 세척·소독 공간</li>
+        <li>지역 방문요양·주야간보호 기관, 병원 사회복지팀과의 관계 (단, 금품 제공·본인부담 할인으로 이용자를 소개받는 것은 금지)</li>
+        <li>관할 시·군·구의 지정 절차와 의료기기 판매·임대업 신고 기준</li></ul></div>
+      ${GUIDE}${NOTE(data[0].ym)}`;
+  }
+  return send(res, 200, page({ title: `복지용구사업소 후보 지역 비교${data.length >= 2 ? ` — ${data.map((x) => x.short).join(" · ")}` : ""} | 케어온길 비즈`,
+    desc: "복지용구사업소 창업 후보 시·군·구 2~3곳의 사업소 수, 고령 인구 대비 밀도, 재가기관 규모를 나란히 비교합니다. 무료.",
+    canonical: "/biz/tool/compare", robots: data.length ? "noindex" : undefined, crumbs: [...crumbs0, { nm: "후보 지역 비교", href: "/biz/tool/compare" }], body }));
+}
+
 export default async function handler(req, res) {
   const sido = String(req.query?.sido || "");
-  try { return /^\d{2}$/.test(sido) ? await sidoPage(res, sido) : await nationPage(res); }
+  try { if (req.query?.cmp) return await comparePage(res, req.query); return /^\d{2}$/.test(sido) ? await sidoPage(res, sido) : await nationPage(res); }
   catch (e) { res.setHeader("Cache-Control", "no-store"); return res.status(500).send("일시적인 오류입니다. 잠시 뒤 다시 열어 주세요."); }
 }
