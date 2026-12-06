@@ -188,14 +188,14 @@ footer p{margin:6px 0}
     <textarea id="chatIn" rows="2" maxlength="500" placeholder="궁금하신 점을 적어 주세요 (이름·주민번호는 적지 않으셔도 됩니다)"></textarea>
     <button type="submit" class="btn pri">보내기</button>
   </form>
-  <p class="ch-n muted" id="chatNote">직접 쓰신 질문은 생성형 AI(Anthropic Claude)가 답하며, 질문은 답변 생성을 위해 미국 Anthropic으로 전송됩니다(<a href="/privacy.html" target="_blank">개인정보처리방침</a>). AI 답변은 참고용이며 계약 조건 확인이나 입주 결정을 대신하지 않습니다. 대화 내용은 저장하지 않습니다. 하루 10번까지 무료로 이용하실 수 있습니다(케어온길 전체 합산).</p>
+  <p class="ch-n muted" id="chatNote">직접 쓰신 질문은 생성형 AI(Anthropic Claude)가 답하며, 질문은 답변 생성을 위해 미국 Anthropic으로 전송됩니다(<a href="/privacy.html" target="_blank">개인정보처리방침</a>). AI 답변은 참고용이며 계약 조건 확인이나 입주 결정을 대신하지 않습니다. 대화 내용은 저장하지 않으며, 사이트에 대한 불편·의견을 말씀하시면 그 말씀만 의견함에 저장해 운영자에게 전합니다. <a href="/feedback" target="_blank">✉️ 운영자에게 의견 보내기</a> 하루 10번까지 무료로 이용하실 수 있습니다(케어온길 전체 합산).</p>
 </section>
 
 <dialog id="dlg"><div class="dlg-h"><h3 id="dlgT"></h3><button class="x" type="button" aria-label="닫기" onclick="dlg.close()">×</button></div><div class="dlg-b" id="dlgB"></div></dialog>
 
 <nav class="sidonav wrap" aria-label="시·도별 실버타운·양로원" style="margin:28px auto 8px;font-size:.92rem;color:var(--sub)"><h2 style="font-size:1rem;margin:0 0 6px">시·도별 실버타운·양로원</h2><p><a href="/silver/area/11" style="color:inherit;white-space:nowrap">서울</a> · <a href="/silver/area/41" style="color:inherit;white-space:nowrap">경기</a> · <a href="/silver/area/28" style="color:inherit;white-space:nowrap">인천</a> · <a href="/silver/area/26" style="color:inherit;white-space:nowrap">부산</a> · <a href="/silver/area/27" style="color:inherit;white-space:nowrap">대구</a> · <a href="/silver/area/30" style="color:inherit;white-space:nowrap">대전</a> · <a href="/silver/area/31" style="color:inherit;white-space:nowrap">울산</a> · <a href="/silver/area/36" style="color:inherit;white-space:nowrap">세종</a> · <a href="/silver/area/12" style="color:inherit;white-space:nowrap">광주·전남</a> · <a href="/silver/area/51" style="color:inherit;white-space:nowrap">강원</a> · <a href="/silver/area/43" style="color:inherit;white-space:nowrap">충북</a> · <a href="/silver/area/44" style="color:inherit;white-space:nowrap">충남</a> · <a href="/silver/area/52" style="color:inherit;white-space:nowrap">전북</a> · <a href="/silver/area/47" style="color:inherit;white-space:nowrap">경북</a> · <a href="/silver/area/48" style="color:inherit;white-space:nowrap">경남</a> · <a href="/silver/area/50" style="color:inherit;white-space:nowrap">제주</a></p></nav>
 <footer><div class="wrap">
-  <p><a href="/">케어온길 (장기요양기관 찾기)</a> · <a href="/biz">케어온길 비즈</a> · <a href="/privacy.html"><b>개인정보처리방침</b></a> · <a href="/terms.html">이용약관</a></p>
+  <p><a href="/">케어온길 (장기요양기관 찾기)</a> · <a href="/biz">케어온길 비즈</a> · <a href="/feedback">✉️ 의견 보내기</a> · <a href="/privacy.html"><b>개인정보처리방침</b></a> · <a href="/terms.html">이용약관</a></p>
   <p>케어온길은 시설을 소개·알선하지 않으며, 입주 상담과 계약은 시설과 직접 하셔야 합니다.</p>
   <p>주식회사 벤투런 · 대표 문창조 · 사업자등록번호 588-86-02083 · 통신판매업 제2026-고양일산동-1926호<br>
   경기도 고양시 일산동구 위시티4로 80, 111동 17층 1702호 · 031-818-6336 · moongoldenj@naver.com</p>
@@ -472,7 +472,7 @@ $("#chatForm").addEventListener("submit", async (e) => {
   chatAdd("me", esc(q)); chatHist.push({ role: "user", content: q });
   const wait = chatAdd("bot", `<span class="muted">답변을 준비하고 있습니다…</span>`);
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: chatHist.slice(-10), scope: "silver", sctx: chatCtx }) });
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: chatHist.slice(-10), scope: "silver", sctx: chatCtx, page: location.pathname + location.search }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { chatHist.pop(); wait.innerHTML = esc(j.오류 || "잠시 후 다시 시도해 주시기 바랍니다."); }
     else {

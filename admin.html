@@ -37,20 +37,22 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const won = (n) => Number(n).toLocaleString("ko-KR") + "원";
 const ST = { requested: "결제·입금 대기", paid: "결제 완료 · 발행 대기", done: "발행 완료", canceled: "취소" };
-let code = sessionStorage.getItem("cog_admin") || "", rows = [], tab = "requested", seen = null, timer, silver = [];
+let lastKakao = {};
+let code = localStorage.getItem("cog_admin") || sessionStorage.getItem("cog_admin") || "", rows = [], tab = "requested", seen = null, timer, silver = [], feedback = [], fbAll = false;
 const SI = [["monthly","매월 비용"],["rooms","1인실·2인실"],["meals","식사"],["cleaning","청소·세탁"],["health","건강관리"],["care","거동 불편 시"],["entry","입주 조건"],["refund","보증금 반환"]];
 
 async function call(method, body) {
   const r = await fetch("/api/admin" + (method === "GET" ? "?list=1" : ""), { method, headers: { "x-admin-code": code, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 403) { sessionStorage.removeItem("cog_admin"); code = ""; login("관리자 코드가 맞지 않습니다"); throw new Error("403"); }
+  if (r.status === 403) { sessionStorage.removeItem("cog_admin"); localStorage.removeItem("cog_admin"); code = ""; login("관리자 코드가 맞지 않습니다"); throw new Error("403"); }
   if (!r.ok) { const er = new Error(j.오류 || "실패"); er.j = j; throw er; }
   return j;
 }
 function login(msg = "") {
-  $("#app").innerHTML = `<div class="card"><p>관리자 코드를 넣어 주세요. (이 브라우저 창을 닫으면 지워집니다)</p><input id="c" type="password" autocomplete="off"> <button class="pri" id="ok">들어가기</button><p class="err">${esc(msg)}</p></div>`;
-  $("#ok").onclick = () => { code = $("#c").value.trim(); sessionStorage.setItem("cog_admin", code); load(); };
+  $("#app").innerHTML = `<div class="card"><p>관리자 코드를 넣어 주세요.</p><input id="c" type="password" autocomplete="off"> <button class="pri" id="ok">들어가기</button><br><label class="kv"><input type="checkbox" id="keep" checked> 이 기기에서 기억하기 (개인 PC·휴대폰에서만)</label><p class="err">${esc(msg)}</p></div>`;
+  $("#ok").onclick = () => { code = $("#c").value.trim(); ($("#keep").checked ? localStorage : sessionStorage).setItem("cog_admin", code); load(); };
 }
+
 function inputs(o) {
   const i = o.inputs || {}; if (o.product !== "custom") return "";
   const m = (x) => (x == null ? "–" : `${x.toLocaleString("ko-KR")}만`);
@@ -71,6 +73,7 @@ function draw(kakao) {
   <div class="card"><b>카카오톡 알림</b> — ${kakao.connected ? `✅ 연결됨${kakao.refreshUntil ? ` (다시 연결 필요 예상: ${kakao.refreshUntil} 무렵)` : ""} <button id="kt">시험 보내기</button> <button id="kc">다시 연결</button>` : `❌ 연결 안 됨 <button class="pri" id="kc">카카오톡 알림 연결하기</button>`}
     <span class="kv" id="km"></span>
     <br><span class="kv">브라우저 알림: <button id="bn">이 화면에서 알림 받기</button> (관리자 화면을 열어 두면 1분마다 새 신청을 확인합니다)</span></div>
+  ${fbCard()}
   ${silverCard()}
   <div class="tabs">${[["requested", `처리 대기 ${nReq}`], ["done", "발행 완료"], ["canceled", "취소"], ["all", "전체"]].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join(" ")} <button id="rf">새로 고침</button></div>
   ${list.length ? list.map((o) => `<div class="o ${o.status === "requested" || o.status === "paid" ? "new" : ""}">
@@ -82,6 +85,15 @@ function draw(kakao) {
       ${o.status === "done" ? `<a href="/report?t=${encodeURIComponent(o.token)}" target="_blank"><button>보고서 보기</button></a><button data-a="rebuild" data-no="${o.no}">다시 만들기</button>` : ""}
       <a href="/order?t=${encodeURIComponent(o.token)}" target="_blank"><button>고객 화면</button></a>
       ${o.status !== "canceled" ? `<button class="warn" data-a="cancel" data-no="${o.no}">취소</button>` : ""}</div></div>`).join("") : `<p class="kv">해당하는 신청이 없습니다.</p>`}`;
+}
+function fbCard() {
+  if (!Array.isArray(feedback)) return `<div class="card err">의견함을 불러오지 못했습니다: ${esc(feedback.err || "")} (SQL로 표를 만드셨는지 확인해 주세요)</div>`;
+  const nw = feedback.filter((f) => f.status !== "done"), list = fbAll ? feedback : nw;
+  return `<div class="card"><b>💬 의견함 ${nw.length ? `· 새 의견 ${nw.length}건` : "· 새 의견 없음"}</b> <span class="kv">AI 상담과 '의견 보내기'로 들어온 의견입니다. 급한 의견은 카톡으로도 보내 드립니다.</span>
+    <button data-fball="1" style="margin-left:6px">${fbAll ? "새 의견만" : `처리한 것까지 보기 (${feedback.length})`}</button>
+    ${list.map((f) => `<div class="o ${f.status !== "done" ? "new" : ""}"><h3>${f.urgent ? "🚨 " : ""}${esc(f.summary || f.body.slice(0, 40))} <span class="kv">${new Date(f.created_at).toLocaleString("ko-KR")} · ${f.source === "chat" ? "AI 상담" : "의견 보내기"} · ${esc(f.page || "")}</span></h3>
+      <div style="white-space:pre-wrap">${esc(f.body)}</div>${f.contact ? `<div class="kv">연락처: ${esc(f.contact)}</div>` : ""}
+      <div class="acts">${f.status !== "done" ? `<button class="pri" data-fb="fbDone" data-id="${f.id}">처리 완료</button>` : `<button data-fb="fbUndo" data-id="${f.id}">다시 새 의견으로</button>`}</div></div>`).join("")}</div>`;
 }
 function silverCard() {
   if (!Array.isArray(silver)) return `<div class="card err">실버타운 요청을 불러오지 못했습니다: ${esc(silver.err || "")}</div>`;
@@ -97,11 +109,11 @@ async function load() {
   if (!code) return login();
   try {
     const j = await call("GET");
-    rows = j.rows; silver = j.silver || [];
+    rows = j.rows; silver = j.silver || []; feedback = j.feedback || [];
     const ids = new Set(rows.filter((o) => o.status === "requested" || o.status === "paid").map((o) => o.no));
     if (seen) { const fresh = [...ids].filter((x) => !seen.has(x)); if (fresh.length && "Notification" in window && Notification.permission === "granted") new Notification("케어온길 새 리포트 신청", { body: `${fresh.length}건이 들어왔습니다` }); }
     seen = ids;
-    draw(j.kakao);
+    lastKakao = j.kakao; draw(j.kakao);
   } catch (e) { if (e.message !== "403") $("#app").innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   clearTimeout(timer); timer = setTimeout(load, 60000);
 }
@@ -109,6 +121,8 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.tab) { tab = b.dataset.tab; return load(); }
   if (b.id === "rf") return load();
+  if (b.dataset.fball) { fbAll = !fbAll; return draw(lastKakao); }
+  if (b.dataset.fb) { b.disabled = true; try { await call("POST", { action: b.dataset.fb, id: b.dataset.id }); } catch (er) { alert(er.message); } return load(); }
   if (b.id === "bn") { if ("Notification" in window) await Notification.requestPermission(); b.textContent = Notification.permission === "granted" ? "켜짐" : "브라우저에서 허용해 주세요"; return; }
   if (b.id === "kc") { try { location.href = (await call("POST", { action: "kakaoUrl" })).url; } catch (er) { $("#km").textContent = er.message; } return; }
   if (b.id === "kt") { try { await call("POST", { action: "kakaoTest" }); $("#km").textContent = "보냈습니다. 카톡 '나와의 채팅'을 확인하세요."; } catch (er) { $("#km").textContent = er.message; } return; }

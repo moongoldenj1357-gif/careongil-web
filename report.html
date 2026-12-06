@@ -402,7 +402,7 @@ function renderAsk(R) {
     const tick = () => { w.innerHTML = `<span class="wait"><span class="dots"><i></i><i></i><i></i></span>${steps[Math.min(2, Math.floor(sec / 6))]} · ${sec}초</span>`; sec++; };
     tick(); const timer = setInterval(tick, 1000);
     try {
-      const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope: "report", t, messages: msgs.slice(-10) }) });
+      const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope: "report", t, messages: msgs.slice(-10), page: "/report" }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.오류 || "잠시 후 다시 시도해 주세요.");
       clearInterval(timer); w.innerHTML = fmt(j.reply); w.scrollIntoView({ block: "start", behavior: "smooth" }); msgs.push({ role: "assistant", content: j.reply });
