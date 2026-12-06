@@ -27,6 +27,12 @@ button.warn{color:#b4472f}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:9px}
 .err{color:#b4472f}
+.dash{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.dash div{background:#f3f7f4;border-radius:10px;padding:10px;text-align:center}
+.dash b{display:block;font-size:1.5rem;color:var(--main)}.dash small{color:var(--sub);font-size:.8rem}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin:8px 0 2px;border-bottom:1px solid var(--line)}.bars i{flex:1;background:var(--main);opacity:.75;border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bars i.t{background:var(--warm);opacity:1}.bl{display:flex;gap:3px;font-size:.68rem;color:var(--sub)}.bl span{flex:1;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}.two table{width:100%;border-collapse:collapse;font-size:.88rem}.two td{padding:3px 4px;border-bottom:1px solid var(--line)}.two td:last-child{text-align:right}
+@media(max-width:600px){.dash{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -38,7 +44,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":
 const won = (n) => Number(n).toLocaleString("ko-KR") + "원";
 const ST = { requested: "결제·입금 대기", paid: "결제 완료 · 발행 대기", done: "발행 완료", canceled: "취소" };
 let lastKakao = {};
-let code = localStorage.getItem("cog_admin") || sessionStorage.getItem("cog_admin") || "", rows = [], tab = "requested", seen = null, timer, silver = [], feedback = [], fbAll = false;
+let code = localStorage.getItem("cog_admin") || sessionStorage.getItem("cog_admin") || "", rows = [], tab = "requested", seen = null, timer, silver = [], feedback = [], fbAll = false, visits = [];
 const SI = [["monthly","매월 비용"],["rooms","1인실·2인실"],["meals","식사"],["cleaning","청소·세탁"],["health","건강관리"],["care","거동 불편 시"],["entry","입주 조건"],["refund","보증금 반환"]];
 
 async function call(method, body) {
@@ -70,6 +76,7 @@ function draw(kakao) {
   const nReq = rows.filter((o) => o.status === "requested" || o.status === "paid").length;
   document.title = (nReq ? `(${nReq}) ` : "") + "관리자 | 케어온길 비즈";
   $("#app").innerHTML = `
+  ${dashCard()}
   <div class="card"><b>카카오톡 알림</b> — ${kakao.connected ? `✅ 연결됨${kakao.refreshUntil ? ` (다시 연결 필요 예상: ${kakao.refreshUntil} 무렵)` : ""} <button id="kt">시험 보내기</button> <button id="kc">다시 연결</button>` : `❌ 연결 안 됨 <button class="pri" id="kc">카카오톡 알림 연결하기</button>`}
     <span class="kv" id="km"></span>
     <br><span class="kv">브라우저 알림: <button id="bn">이 화면에서 알림 받기</button> (관리자 화면을 열어 두면 1분마다 새 신청을 확인합니다)</span></div>
@@ -85,6 +92,36 @@ function draw(kakao) {
       ${o.status === "done" ? `<a href="/report?t=${encodeURIComponent(o.token)}" target="_blank"><button>보고서 보기</button></a><button data-a="rebuild" data-no="${o.no}">다시 만들기</button>` : ""}
       <a href="/order?t=${encodeURIComponent(o.token)}" target="_blank"><button>고객 화면</button></a>
       ${o.status !== "canceled" ? `<button class="warn" data-a="cancel" data-no="${o.no}">취소</button>` : ""}</div></div>`).join("") : `<p class="kv">해당하는 신청이 없습니다.</p>`}`;
+}
+const GRP = { home: "홈(기관 찾기)", inst: "기관 상세", area: "지역별 페이지", silver: "실버타운·양로원", hosp: "요양병원", biz: "케어온길 비즈", tool: "복지용구", grade: "등급 안내", feedback: "의견 보내기", etc: "기타(약관 등)" };
+const REF = { direct: "직접 입력·즐겨찾기", inside: "사이트 안 이동", google: "구글", naver: "네이버 검색", "naver-blog": "네이버 블로그", "naver-cafe": "네이버 카페", "daum-kakao": "다음·카카오", bing: "빙", goodmok: "좋은목", youtube: "유튜브", other: "그 밖의 사이트" };
+const kday = (d) => new Date(new Date(d).getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+function dashCard() {
+  const today = kday(Date.now()), yest = kday(Date.now() - 864e5), mon = today.slice(0, 7);
+  const V = Array.isArray(visits) ? visits : [];
+  const all = (d) => V.find((v) => v.day === d && v.grp === "ALL") || { views: 0, visitors: 0 };
+  const days = [...Array(14)].map((_, i) => kday(Date.now() - (13 - i) * 864e5));
+  const max = Math.max(1, ...days.map((d) => all(d).visitors));
+  const wk = days.slice(-7).reduce((a, d) => a + all(d).visitors, 0), pwk = days.slice(0, 7).reduce((a, d) => a + all(d).visitors, 0);
+  const t = all(today), y = all(yest);
+  const top = (pre, lab, key) => V.filter((v) => v.day === today && (pre ? v.grp.startsWith(pre) : v.grp !== "ALL" && !v.grp.startsWith("ref:"))).sort((a, b) => b[key] - a[key])
+    .map((v) => `<tr><td>${esc(lab[v.grp.replace(pre, "")] || v.grp.replace(pre, ""))}</td><td>${v[key].toLocaleString("ko-KR")}</td></tr>`).join("") || `<tr><td class="kv">아직 없음</td><td></td></tr>`;
+  const ord = rows.filter((o) => kday(o.created_at) === today);
+  const paid = rows.filter((o) => (o.status === "done" || o.status === "paid") && kday(o.paid_at || o.done_at || o.created_at).slice(0, 7) === mon);
+  const nfb = Array.isArray(feedback) ? feedback.filter((f) => f.status !== "done").length : 0;
+  const diff = (a, b) => (a === b ? "어제와 같음" : a > b ? `어제보다 +${a - b}` : `어제보다 −${b - a}`);
+  return `<div class="card"><b>📊 오늘 현황</b> <span class="kv">${today} · 1분마다 새로 고침 · 관리자 기기 방문과 검색 로봇은 세지 않습니다</span>
+  ${!Array.isArray(visits) ? `<div class="err">방문자 수를 불러오지 못했습니다 (SQL로 표를 만드셨는지 확인해 주세요): ${esc(visits.err || "")}</div>` : ""}
+  <div class="dash"><div><small>오늘 방문자</small><b>${t.visitors.toLocaleString("ko-KR")}</b><small>${diff(t.visitors, y.visitors)}</small></div>
+    <div><small>오늘 본 화면</small><b>${t.views.toLocaleString("ko-KR")}</b><small>1인당 ${t.visitors ? (t.views / t.visitors).toFixed(1) : "–"}쪽</small></div>
+    <div><small>최근 7일 방문자</small><b>${wk.toLocaleString("ko-KR")}</b><small>${pwk ? `그 전 7일 ${pwk.toLocaleString("ko-KR")}` : "그 전 7일 기록 없음"}</small></div>
+    <div><small>새 의견</small><b>${nfb}</b><small>${nfb ? "아래 의견함 확인" : "모두 처리함"}</small></div></div>
+  <div class="kv">최근 14일 방문자</div>
+  <div class="bars">${days.map((d) => `<i class="${d === today ? "t" : ""}" style="height:${(all(d).visitors / max) * 100}%" title="${d} 방문자 ${all(d).visitors} · 화면 ${all(d).views}"></i>`).join("")}</div>
+  <div class="bl">${days.map((d) => `<span>${+d.slice(8)}</span>`).join("")}</div>
+  <div class="two"><div><b style="font-size:.9rem">오늘 많이 본 화면</b><table>${top("", GRP, "views")}</table></div>
+    <div><b style="font-size:.9rem">오늘 들어온 경로 (방문자)</b><table>${top("ref:", REF, "visitors")}</table></div></div>
+  <div class="kv" style="margin-top:10px">💳 케어온길 비즈 — 오늘 신청 <b>${ord.length}</b>건 · 이번 달 결제 <b>${paid.length}</b>건 <b>${won(paid.reduce((a, o) => a + (o.amount || 0), 0))}</b> (취소 제외)</div></div>`;
 }
 function fbCard() {
   if (!Array.isArray(feedback)) return `<div class="card err">의견함을 불러오지 못했습니다: ${esc(feedback.err || "")} (SQL로 표를 만드셨는지 확인해 주세요)</div>`;
@@ -109,7 +146,7 @@ async function load() {
   if (!code) return login();
   try {
     const j = await call("GET");
-    rows = j.rows; silver = j.silver || []; feedback = j.feedback || [];
+    rows = j.rows; silver = j.silver || []; feedback = j.feedback || []; visits = j.visits || [];
     const ids = new Set(rows.filter((o) => o.status === "requested" || o.status === "paid").map((o) => o.no));
     if (seen) { const fresh = [...ids].filter((x) => !seen.has(x)); if (fresh.length && "Notification" in window && Notification.permission === "granted") new Notification("케어온길 새 리포트 신청", { body: `${fresh.length}건이 들어왔습니다` }); }
     seen = ids;
