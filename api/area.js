@@ -87,7 +87,7 @@ export function page({ title, desc, canonical, crumbs, body, ld2, robots }) {
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${canonical}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="케어온길"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${canonical}"><meta property="og:image" content="${SITE}/og.png">
 ${robots ? `<meta name="robots" content="${robots}">` : ""}<link rel="icon" href="/favicon.png"><style>${CSS}</style><script type="application/ld+json">${JSON.stringify(ld2 ? [ld, ld2] : ld)}</script>
-<script defer src="/_vercel/insights/script.js"></script></head><body>
+<script defer src="/_vercel/insights/script.js"></script><script defer src="/visit.js"></script></head><body>
 <header><div class="wrap"><a href="/">케어온길</a></div></header>
 <main class="wrap"><nav class="crumb">${crumbs.map((c, i) => (i < crumbs.length - 1 ? `<a href="${c.href}">${esc(c.nm)}</a>` : esc(c.nm))).join(" › ")}</nav>${body}</main>
 <footer><div class="wrap"><p>자료: 국민건강보험공단 장기요양기관 정보(공공데이터포털), 행정안전부 주민등록 인구. 정원·현원·대기는 기관이 공단에 신고한 값이라 실제와 다를 수 있으니 기관에 확인해 보시길 권해 드립니다. 케어온길은 기관을 소개·추천·알선하지 않습니다.</p>

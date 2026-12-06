@@ -50,9 +50,14 @@ export default async function handler(req, res) {
         const fs = ids.length ? await sb(`silver_facilities?select=id,name,sido,tel,info&id=in.(${ids.join(",")})`) : [];
         silver = reqs.map((r) => ({ ...r, facility: fs.find((f) => f.id === r.sid) || null }));
       } catch (e) { silver = { err: e.message }; }
+      let visits = [];
+      try {
+        const since = new Date(Date.now() + 9 * 3600e3 - 29 * 864e5).toISOString().slice(0, 10);
+        visits = await sb(`site_visit_daily?select=day,grp,views,visitors&day=gte.${since}&order=day.desc&limit=2000`);
+      } catch (e) { visits = { err: e.message }; }
       let feedback = [];
       try { feedback = await sb("site_feedback?select=id,created_at,source,page,urgent,summary,body,contact,status&order=created_at.desc&limit=100"); } catch (e) { feedback = { err: e.message }; }
-      return res.status(200).json({ feedback, rows: rows.map((r) => ({ ...r, product_nm: PRODUCTS[r.product]?.nm, kind_nm: KIND_NM[r.kind] })), silver, kakao: await kakao.status().catch((e) => ({ connected: false, err: e.message })) });
+      return res.status(200).json({ visits, feedback, rows: rows.map((r) => ({ ...r, product_nm: PRODUCTS[r.product]?.nm, kind_nm: KIND_NM[r.kind] })), silver, kakao: await kakao.status().catch((e) => ({ connected: false, err: e.message })) });
     }
     if (req.method !== "POST") return res.status(405).end();
     const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
