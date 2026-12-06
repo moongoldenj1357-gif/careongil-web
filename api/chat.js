@@ -5,6 +5,7 @@
 //  → { reply, left }   (left = 오늘 남은 횟수)
 //  하루 한도: 1인(IP 기준, 해시로만 보관) CHAT_USER_DAILY(기본 10) · 사이트 전체 CHAT_SITE_DAILY(기본 300)
 import { createHash } from "node:crypto";
+import { saveFeedback } from "../lib/feedback.js";
 export const config = { maxDuration: 60 };
 const SB_URL = (process.env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 const SB_KEY = process.env.SUPABASE_SECRET_KEY ?? "";
@@ -55,7 +56,13 @@ const SYSTEM = `당신은 '케어온길'의 AI 상담 도우미입니다. 케어
   · 별도 영수증 양식은 따로 발급하지 않으며, 입금 내역은 은행의 이체확인증으로도 확인할 수 있음.
 - 환불: 보고서 발행 전에는 전액 환불. 발행 뒤에는 디지털 콘텐츠라 전자상거래법 제17조에 따라 청약철회가 제한되며, 그래서 견본을 미리 공개함. 데이터 처리 오류 등 사실과 다른 내용이 있으면 바로잡아 다시 발행하거나 환불.
 - 문의: 주식회사 벤투런 031-818-6336, moongoldenj@naver.com.
-- 비즈 관련 질문에는 위 내용 안에서만 답하고, 세금 신고 방법이나 회계 처리처럼 위에 없는 것은 단정하지 말고 담당 세무사나 회사 문의처를 안내합니다. 리포트 구매를 강하게 권하지 않습니다.`;
+- 비즈 관련 질문에는 위 내용 안에서만 답하고, 세금 신고 방법이나 회계 처리처럼 위에 없는 것은 단정하지 말고 담당 세무사나 회사 문의처를 안내합니다. 리포트 구매를 강하게 권하지 않습니다.
+
+사이트 의견 받기 (의견함)
+- 사용자가 케어온길 사이트에 대한 불편·오류·개선 제안·운영자에게 전할 말을 남기면(예: "결제가 안 돼요", "이 기관 정보가 틀려요", "이런 기능이 있으면 좋겠어요"), 고맙다고 하고 "운영자에게 전달했습니다"라고 짧게 답합니다. 답변 처리 시간은 약속하지 않습니다. 결제·환불 같은 급한 일이면 문의처(031-818-6336, moongoldenj@naver.com)도 함께 알려 줍니다.
+- 이때에만 답변 맨 마지막 줄에 정확히 이 형식으로 한 줄을 붙입니다: [[의견|급함 또는 보통|한 줄 요약]]
+- '급함'은 결제·환불·보고서가 안 나옴·사이트가 안 열리거나 고장·개인정보 문제일 때만, 나머지는 '보통'입니다.
+- 장기요양에 대한 일반 질문에는 이 줄을 붙이지 않습니다. 연락처를 따로 묻지 않습니다.`;
 
 // 지역 리포트(케어온길 비즈 유료 보고서)를 읽은 분의 질문에 쓰는 지침
 const REPORT_SYSTEM = `
@@ -215,7 +222,15 @@ export default async function handler(req, res) {
     };
     let out = await call(system, isReport ? 6000 : 2000);
     if (!out.text) out = await call(system + "\n\n[중요] 길게 생각하지 말고, 지금 바로 8줄 안으로 짧게 답하세요.", 4000).catch(() => out);
-    const reply = out.text;
+    let reply = out.text;
+    // 의견함: AI가 붙인 [[의견|급함|요약]] 줄을 떼고 저장 (사용자의 마지막 말만, 연락처 없음)
+    const fm = reply && reply.match(/\[\[의견\|(급함|보통)\|([^\]]{0,120})\]\]\s*$/);
+    if (fm) {
+      reply = reply.slice(0, fm.index).trim();
+      const last = msgs[msgs.length - 1].content;
+      const urgent = fm[1] === "급함";
+      await saveFeedback({ source: "chat", page: String(body?.page || body?.scope || "home").slice(0, 200), body: last, summary: fm[2].trim(), urgent, who }).catch(() => {});
+    }
     return res.status(200).json({ reply: reply || "답변을 만들지 못했습니다. 질문을 조금 바꿔서 다시 물어봐 주시면 감사하겠습니다.", left: take.left, ...(reply ? {} : { 상세: out.stop || null }) });
   } catch (e) {
     return res.status(500).json({ 오류: "잠시 후 다시 시도해 주시기 바랍니다.", 상세: String(e.message).slice(0, 120) });

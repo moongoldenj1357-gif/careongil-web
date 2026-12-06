@@ -8,6 +8,7 @@
 //  POST /api/admin {action:"kakaoTest"}           → 카톡 시험 전송
 //  POST /api/admin {action:"silverApprove", id}   → 실버타운 시설이 보낸 정보 승인 → 공개 (silver_facilities.info)
 //  POST /api/admin {action:"silverReject", id}    → 실버타운 시설이 보낸 정보 반려
+//  POST /api/admin {action:"fbDone"|"fbUndo", id} → 의견함 처리 완료 / 되돌리기
 //  GET  /api/admin?code=..&state=..               → (카카오가 돌려보내는 주소) 알림 연결 마무리
 import crypto from "node:crypto";
 import { sb, kvGet, kvSet, SB_URL, SB_KEY } from "../lib/db.js";
@@ -49,7 +50,9 @@ export default async function handler(req, res) {
         const fs = ids.length ? await sb(`silver_facilities?select=id,name,sido,tel,info&id=in.(${ids.join(",")})`) : [];
         silver = reqs.map((r) => ({ ...r, facility: fs.find((f) => f.id === r.sid) || null }));
       } catch (e) { silver = { err: e.message }; }
-      return res.status(200).json({ rows: rows.map((r) => ({ ...r, product_nm: PRODUCTS[r.product]?.nm, kind_nm: KIND_NM[r.kind] })), silver, kakao: await kakao.status().catch((e) => ({ connected: false, err: e.message })) });
+      let feedback = [];
+      try { feedback = await sb("site_feedback?select=id,created_at,source,page,urgent,summary,body,contact,status&order=created_at.desc&limit=100"); } catch (e) { feedback = { err: e.message }; }
+      return res.status(200).json({ feedback, rows: rows.map((r) => ({ ...r, product_nm: PRODUCTS[r.product]?.nm, kind_nm: KIND_NM[r.kind] })), silver, kakao: await kakao.status().catch((e) => ({ connected: false, err: e.message })) });
     }
     if (req.method !== "POST") return res.status(405).end();
     const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
@@ -63,6 +66,12 @@ export default async function handler(req, res) {
     }
     if (b.action === "kakaoTest") { await kakao.memo("[케어온길] 시험 알림입니다. 잘 받으셨다면 연결이 정상입니다."); return res.status(200).json({ ok: true }); }
 
+    if (b.action === "fbDone" || b.action === "fbUndo") {
+      const id = String(b.id || "");
+      if (!/^\d{1,12}$/.test(id)) return res.status(400).json({ 오류: "의견 번호가 올바르지 않습니다" });
+      await sb(`site_feedback?id=eq.${id}`, { method: "PATCH", body: { status: b.action === "fbDone" ? "done" : "new" }, prefer: "return=minimal" });
+      return res.status(200).json({ ok: true });
+    }
     if (b.action === "silverApprove" || b.action === "silverReject") {
       const id = String(b.id || "");
       if (!/^\d{1,9}$/.test(id)) return res.status(400).json({ 오류: "요청 번호가 올바르지 않습니다" });
