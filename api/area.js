@@ -18,6 +18,13 @@ const KIND_DESC = {
   visit_bath: "목욕 장비를 갖춘 차량으로 댁에 찾아가 목욕을 돕는 서비스(방문목욕)",
   visit_nurse: "간호사 등이 댁으로 찾아가 간호·건강 관리를 하는 서비스(방문간호)",
 };
+// "다음으로 많이 보시는 것" 바로가기 타일 (검색으로 한 페이지만 보고 나가는 분께 다음 길을 보여 줌)
+// items: [[아이콘, 제목, 한 줄 설명, 주소], ...]
+export function nextTiles(items, title = "함께 많이 보시는 정보") {
+  const xs = items.filter((x) => x && x[3]);
+  if (!xs.length) return "";
+  return `<div class="panel nexts"><h2>${title}</h2><div class="ntile">${xs.map(([i, t, d, h]) => `<a href="${h}"><span class="ni" aria-hidden="true">${i}</span><span><b>${t}</b><small>${d}</small></span></a>`).join("")}</div></div>`;
+}
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const num = (n) => (n == null ? "–" : Number(n).toLocaleString("ko-KR"));
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null);
@@ -71,7 +78,7 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{border-bottom:1p
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips a{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;text-decoration:none;color:var(--ink);font-size:.88rem}.chips a.on{background:var(--main);border-color:var(--main);color:#fff}
 .g{display:inline-block;min-width:22px;text-align:center;border-radius:6px;padding:0 5px;font-weight:700;font-size:.82rem;background:#eee}.gA{background:#d7eadf;color:#1f5a3c}.gB{background:#e6f0ea}.gD,.gE{background:#f6dcd6;color:#8a2d1f}
 footer{color:var(--sub);font-size:.8rem;padding:24px 0 40px}
-.kv th{width:32%;font-weight:600;color:var(--sub)}.badge{display:inline-block;background:var(--main-soft);color:var(--main);border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-right:4px}.badge.w{background:var(--warm-soft);color:#9a5b00}
+.ntile{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ntile a{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:inherit;text-decoration:none}.ntile a:hover{border-color:#2f6b4f}.ntile .ni{font-size:1.35rem;line-height:1}.ntile b{display:block;font-size:.95rem}.ntile small{display:block;color:var(--sub);font-size:.8rem;margin-top:2px;line-height:1.35}@media(max-width:560px){.ntile{grid-template-columns:1fr}}.kv th{width:32%;font-weight:600;color:var(--sub)}.badge{display:inline-block;background:var(--main-soft);color:var(--main);border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-right:4px}.badge.w{background:var(--warm-soft);color:#9a5b00}
 ul.ck{padding-left:20px;margin:6px 0}ul.ck li{margin:3px 0}`;
 
 export function page({ title, desc, canonical, crumbs, body, ld2, robots }) {
@@ -185,6 +192,12 @@ export default async function handler(req, res) {
 <div class="btns"><a class="btn pri" href="/?sido=${sido}&sgg=${sgg}&kind=${kind}">케어온길에서 ${esc(short)} ${K} 비교하기</a><a class="btn" href="/biz?sido=${sido}&sgg=${sgg}&kind=${kind}">창업·운영 참고 (무료 지역 요약)</a></div></div>
 <div class="panel tbl"><h2>${esc(short)} ${K} 목록</h2><table><tr><th>기관</th>${stay ? '<th class="n">정원</th><th class="n">현원</th><th class="n">대기</th>' : ""}<th class="n">평가</th></tr>${rows}</table>${more}
 <p class="muted">기관 이름을 누르시면 연락처·비용(비급여)·인력·평가 이력을 보실 수 있습니다.</p></div>
+${nextTiles([
+  ["📋", "장기요양등급 신청 방법", "신청 순서·등급 기준·한 달 한도액", "/grade"],
+  kind === "home" ? ["🏥", "요양병원과 무엇이 다른가요?", "보험·비용·맞는 분 비교", "/hosp"] : ["🦽", `${esc(short)} 복지용구 사업소`, "전동침대·휠체어를 15%로", `/tool/${sido}/${sgg}`],
+  ["🏡", "실버타운·양로원", "보증금·비용 계산기와 계약 체크리스트", "/silver"],
+  ["🔎", `${esc(short)} ${K} 지도로 보기`, "가까운 순·빈자리 순으로 정렬", `/?sido=${sido}&sgg=${sgg}&kind=${kind}`],
+])}
 <div class="panel"><h2>${esc(short)}의 다른 장기요양 서비스</h2><div class="chips">${otherKinds}</div></div>
 <div class="panel"><h2>${esc(S.nm)}의 다른 지역 ${K}</h2><div class="chips">${near}</div></div>
 <div class="panel"><h2>${K} 이용 전에 알아 두실 점</h2><ul>

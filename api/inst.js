@@ -3,7 +3,7 @@
 //  기관 이름으로 검색하는 보호자가 바로 찾을 수 있게: 정원·현원·대기·평가 이력·비급여·인력·시설·프로그램·같은 지역 기관
 //  자료: ltc_insts, ltc_evals(공단 평가), sgg_names. 좌표·개인정보는 다루지 않음. CDN 하루 캐시.
 import { sb } from "../lib/db.js";
-import { AREA_KINDS, esc, num, jo, page, send } from "./area.js";
+import { AREA_KINDS, esc, num, jo, page, send, nextTiles } from "./area.js";
 
 export const config = { maxDuration: 20 };
 const STAY = ["home", "daycare", "short"];
@@ -107,6 +107,16 @@ b.onclick=function(){fetch("/api/config").then(function(r){return r.json();}).th
     ] : [["요양보호사", cw ? `${num(cw)}명` : "–"], ["기관평가", grade || "평가 전·없음"], ["지정일", r.designated || "–"]];
     h += `<div class="panel"><h2>한눈에 보기</h2><div class="stats">${stats.map(([k, v, s]) => `<div class="stat"><b>${v}</b><span>${esc(k)}${s ? `<br>${s}` : ""}</span></div>`).join("")}</div>
       ${stay ? `<p class="muted" style="margin:10px 0 0">정원·현원·대기는 기관이 공단에 신고한 값이라 실제와 다를 수 있습니다. ${wait ? "대기가 있는 기관은 대기 신청 방법과 예상 기간을 꼭 여쭤보세요." : "자리 여부는 기관에 전화로 확인해 주세요."}</p>` : ""}</div>`;
+
+    // 검색으로 바로 들어온 분께 다음에 볼 곳
+    const here = esc(sggNm || sidoNm), rg = `sido=${r.sido_cd}${r.sgg_cd ? `&sgg=${r.sgg_cd}` : ""}`;
+    const nextT = nextTiles([
+      ["🔎", `${here} ${esc(KN)} 한 번에 비교`, "빈자리·평가·인력·비용을 나란히", esc(compare)],
+      ["📋", "장기요양등급 신청 방법", "신청 순서·등급 기준·한 달 한도액", "/grade"],
+      r.kind === "home" ? ["🏥", "요양병원과 무엇이 다른가요?", "보험·비용·맞는 분 비교", "/hosp"] : ["🦽", `${here} 복지용구 사업소`, "전동침대·휠체어를 15%로", r.sgg_cd ? `/tool/${r.sido_cd}/${r.sgg_cd}` : `/tool/${r.sido_cd}`],
+      r.kind === "home" ? ["🏡", "집에서 모시는 방법도", "방문요양·주야간보호 찾기", `/?${rg}&kind=visit_care`] : ["🏠", `${here} 요양원도 보기`, "돌봄이 더 필요해지면", `/?${rg}&kind=home`],
+    ]);
+    h += nextT;
 
     // 기본 정보
     const info = [["주소", esc([r.addr, r.addr_detail].filter(Boolean).join(" ")) || "–"], ["전화", r.tel ? esc(r.tel) : "–"], ["장기요양기관 지정일", esc(r.designated || "–")],

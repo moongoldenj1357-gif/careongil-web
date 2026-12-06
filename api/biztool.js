@@ -169,7 +169,7 @@ async function comparePage(res, q) {
       ${row("주야간 이용자 ÷ 사업소", (x) => x.perNow, D, "high")}
       </table></div>`;
     const lines = data.map((x) => {
-      const dTxt = x.d == null ? "" : x.sidoD && x.d < x.sidoD * 0.8 ? "고령 인구에 비해 사업소가 시·도 평균보다 <b>적은 편</b>" : x.sidoD && x.d > x.sidoD * 1.2 ? "고령 인구에 비해 사업소가 시·도 평균보다 <b>많은 편</b>" : "사업소 밀도가 시·도 평균과 <b>비슷</b>";
+      const dTxt = x.d == null ? "" : x.sidoD && x.d < x.sidoD * 0.8 ? "고령 인구에 비해 사업소가 시·도 평균보다 <b>적은 편</b>" : x.sidoD && x.d > x.sidoD * 1.2 ? "고령 인구에 비해 사업소가 시·도 평균보다 <b>많은 편</b>" : "사업소 밀도가 시·도 평균과 <b>비슷한 편</b>";
       return `<li><b>${esc(x.nm)}</b>: ${dTxt}이고, 최근 3년 새 사업소 ${num(x.new3)}곳 · 재가기관 ${num(x.home)}곳입니다.${x.orphan ? ' <span class="muted">(구가 새로 나뉜 지역이라 옛 시 코드로 등록된 사업소가 빠져 있을 수 있습니다)</span>' : ""} <a href="/tool/${x.sido}/${x.sgg}">사업소 목록 ›</a></li>`;
     }).join("");
     body = `<style>@media print{header,footer,.crumbs,.noprint,.btns{display:none!important}}</style>
