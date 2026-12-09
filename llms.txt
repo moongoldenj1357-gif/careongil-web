@@ -12,6 +12,7 @@
 - [장기요양등급 안내](https://www.careongil.kr/grade): 등급 신청 방법, 등급별 월 한도액, 본인부담률.
 - [요양병원 찾기](https://www.careongil.kr/hosp): 전국 요양병원 약 1,270곳의 심사평가원 적정성 평가 등급, 병상, 의사·간호 인력, 진료과목. 요양병원과 요양원 차이 설명.
 - [실버타운·양로원](https://www.careongil.kr/silver): 노인복지주택·양로원 정보, 총비용 계산기, 입주 전 체크리스트(https://www.careongil.kr/silver/guide), 지역별 목록(https://www.careongil.kr/silver/area/11).
+- [등급외·퇴원 후 공공 돌봄 안내](https://www.careongil.kr/care): 2026년 3월 시행 통합돌봄 신청 방법, 노인맞춤돌봄서비스 대상, 치매안심센터 무료 검사, 등급 이의신청(90일).
 - [복지용구](https://www.careongil.kr/tool): 지역별 복지용구사업소와 이용 안내.
 
 ## 장기요양기관 창업·운영자를 위한 화면 (케어온길 비즈)
