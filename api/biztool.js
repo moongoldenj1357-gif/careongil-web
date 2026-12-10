@@ -78,7 +78,7 @@ async function sidoPage(res, sido) {
   // 구가 새로 나뉜 시(예: 화성시)는 공단 자료에 옛 시 코드로 남은 기관이 있음 → 그 시를 '전체(구 미분류 포함)' 한 줄로 합쳐 보여 주고, 신호 계산에는 합친 줄만 씀
   const codes = new Set(S.sggs.map((g) => g.cd));
   const orphan = [...new Set([...tools, ...homes].map((r) => r.sgg_cd).filter((c) => c && !codes.has(c)))];
-  const merged = [], note = [];
+  const merged = [], note = [], usedCity = new Set();
   for (const o of orphan) {
     const cand = S.sggs.filter((g) => g.cd.slice(0, 2) === o.slice(0, 2) && g.cd !== o && /\s/.test(g.nm));
     const city = Object.entries(cand.reduce((m, g) => ((m[g.nm.split(" ")[0]] = (m[g.nm.split(" ")[0]] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -91,6 +91,7 @@ async function sidoPage(res, sido) {
     rows.forEach((x) => { if (kc.has(x.g.cd)) x.part = true; });
     merged.push({ g: { cd: kids[0].cd, nm: `${city} 전체 (구 미분류 포함)` }, n: t.length, new3: t.filter((r) => r.designated && r.designated >= since).length, home: h.length, p65, d: per(t.length, p65), hp: t.length ? Math.round((h.length / t.length) * 10) / 10 : null, city: true,
       lr: rent.filter((r) => kc.has(r.sgg_cd) || r.city === city).reduce((a, r) => a + lowRent(r), 0) || null });
+    usedCity.add(city);
     note.push(`${esc(city)}는 구가 새로 나뉘었지만 공단 자료에 아직 옛 '${esc(city)}' 코드로 등록된 곳이 있어(사업소 ${on}곳), 구별 숫자는 실제보다 적게 보일 수 있습니다. ${esc(city)}는 '전체' 줄로 보시길 권해 드립니다`);
   }
   rows.push(...merged);
@@ -115,7 +116,7 @@ async function sidoPage(res, sido) {
       ${rows.map((x) => `<tr${x.city ? ' style="background:#fbf3e6"' : ""}><td>${nm(x)}${x.part ? " <span class=\"muted\">※</span>" : ""} ${x.city ? "" : `<a class="muted" href="/tool/${sido}/${x.g.cd}" title="사업소 목록">목록</a>`}</td><td class="n">${num(x.n)}</td><td class="n">${num(x.new3)}</td><td class="n">${num(x.p65)}</td><td class="n">${x.d ?? "–"}</td><td class="n">${num(x.home)}</td><td class="n">${x.hp ?? "–"}</td><td class="n">${x.lr == null ? "–" : num(x.lr)}</td></tr>`).join("")}
       <tr><th>${esc(S.nm)} 전체</th><th class="n">${num(T.n)}</th><th class="n">${num(T.new3)}</th><th class="n">${num(T.p65)}</th><th class="n">${avgD ?? "–"}</th><th class="n">${num(T.home)}</th><th class="n">${avgHp ?? "–"}</th><th class="n">${num(rent.filter((r) => !r.sgg_nm).reduce((a, r) => a + lowRent(r), 0) || null)}</th></tr></table></div>
       ${note.length ? `<p class="signal">※ ${note.join(". ")}.</p>` : ""}
-      <p class="muted">${RENT_NOTE}</p>
+      <p class="muted">${RENT_NOTE}${(() => { const left = rent.filter((r) => r.sgg_nm && !r.sgg_cd && !usedCity.has(r.city) && lowRent(r)); return left.length ? ` LH 자료의 지역 이름이 지금 시·군·구와 맞지 않아(구 개편 등) 표에 넣지 못한 곳: ${left.map((r) => `${esc(r.sgg_nm)} ${num(lowRent(r))}호`).join(", ")}.` : ""; })()}</p>
       <p class="muted">재가기관 = 방문요양·주야간보호·방문목욕·방문간호·단기보호 기관 수. '목록'을 누르시면 그 지역 복지용구사업소의 이름·주소·전화를 보실 수 있습니다.</p></div>
     ${GUIDE}
     <div class="panel"><h2>다른 시·도</h2><p>${regs.filter((s) => s.cd !== sido).map((s) => `<a href="/biz/tool/${s.cd}">${esc(s.nm)}</a>`).join(" · ")}</p></div>
