@@ -2,12 +2,14 @@
 //  GET /api/benefit?sido=11&sgg=680&tag=senior|op&q=검색어&stat=1
 //   - 전국(중앙부처·공공기관) + 해당 시도 전체 + 해당 시군구 것을 함께 돌려줌
 import { sb, sbAll } from "../lib/db.js";
+import { limited } from "../lib/ratelimit.js";
 
 const COLS = "id,name,summary,org,city,org_type,field,support_type,target,criteria,content,how,deadline,url,phone,recv,views,tags,cond,sido_cd,sgg_cd,src_updated";
 const ok = (s, re) => s == null || re.test(String(s));
 
 export default async function handler(req, res) {
   const q = req.query || {};
+  if (await limited(req, res, "benefit", 120)) return;
   res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
   try {
     if (q.stat === "1") {

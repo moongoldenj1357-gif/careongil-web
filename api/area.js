@@ -79,7 +79,8 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{border-bottom:1p
 .g{display:inline-block;min-width:22px;text-align:center;border-radius:6px;padding:0 5px;font-weight:700;font-size:.82rem;background:#eee}.gA{background:#d7eadf;color:#1f5a3c}.gB{background:#e6f0ea}.gD,.gE{background:#f6dcd6;color:#8a2d1f}
 footer{color:var(--sub);font-size:.8rem;padding:24px 0 40px}
 .ntile{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ntile a{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:inherit;text-decoration:none}.ntile a:hover{border-color:#2f6b4f}.ntile .ni{font-size:1.35rem;line-height:1}.ntile b{display:block;font-size:.95rem}.ntile small{display:block;color:var(--sub);font-size:.8rem;margin-top:2px;line-height:1.35}@media(max-width:560px){.ntile{grid-template-columns:1fr}}.kv th{width:32%;font-weight:600;color:var(--sub)}.badge{display:inline-block;background:var(--main-soft);color:var(--main);border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-right:4px}.badge.w{background:var(--warm-soft);color:#9a5b00}
-ul.ck{padding-left:20px;margin:6px 0}ul.ck li{margin:3px 0}`;
+ul.ck{padding-left:20px;margin:6px 0}ul.ck li{margin:3px 0}
+details{border-bottom:1px solid var(--line);padding:10px 0}details summary{cursor:pointer;font-weight:700}details p{margin:8px 0 4px}`;
 
 export function page({ title, desc, canonical, crumbs, body, ld2, robots }) {
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.nm, item: SITE + c.href })) };

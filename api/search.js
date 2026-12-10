@@ -11,6 +11,7 @@
 //  /api/search?mode=silver&ids=1,2,3                             → 실버타운·양로원 비교 (최대 5곳)
 //  /api/search?sido=41&sgg=285&kind=hosp&sort=grade&page=1       → 요양병원 목록 (ltc_hosps, 건강보험심사평가원 자료). all=1이면 한 시·군·구 전체
 export const config = { maxDuration: 15 };
+import { limited } from "../lib/ratelimit.js";
 const SB_URL = (process.env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 const SB_KEY = process.env.SUPABASE_SECRET_KEY ?? "";
 const H = (x = {}) => ({ apikey: SB_KEY, ...(SB_KEY.startsWith("sb_") ? {} : { Authorization: `Bearer ${SB_KEY}` }), ...x });
@@ -101,6 +102,8 @@ const parseId = (s) => { const m = String(s || "").trim().toUpperCase().match(ID
 export default async function handler(req, res) {
   if (!SB_URL || !SB_KEY) return res.status(500).json({ 오류: "SUPABASE_URL / SUPABASE_SECRET_KEY 환경변수가 없어요" });
   const q = req.query || {};
+  // 대량 수집 막기: 10분에 300번(한 시군구 전체 받기는 5번으로 셈)
+  if (q.mode !== "regions" && await limited(req, res, "search", 300, q.all === "1" ? 5 : 1)) return;
   try {
     // 1) 지역 이름 표
     if (q.mode === "regions") {
