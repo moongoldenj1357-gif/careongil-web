@@ -49,7 +49,7 @@ async function nationPage(res) {
       ${rows.map((x) => `<tr><td><a href="/biz/tool/${x.s.cd}">${esc(x.s.nm)}</a></td><td class="n">${num(x.n)}</td><td class="n">${num(x.p)}</td><td class="n">${x.d ?? "–"}</td></tr>`).join("")}</table></div></div>
     ${GUIDE}
     ${FAQ}
-    <div class="btns"><a class="btn pri" href="/biz/tool/compare">⚖️ 후보 지역 2~3곳 비교하기</a><a class="btn" href="/biz">케어온길 비즈 (요양원·주야간보호 지역 분석)</a><a class="btn" href="/tool">복지용구 이용 안내 (보호자용)</a></div>
+    <div class="btns"><a class="btn pri" href="/biz/tool/compare">⚖️ 후보 지역 2~3곳 비교하기</a><a class="btn" href="/biz/tool/map">🗺️ 영구임대 단지 주변 사업소 지도</a><a class="btn" href="/biz">케어온길 비즈 (요양원·주야간보호 지역 분석)</a><a class="btn" href="/tool">복지용구 이용 안내 (보호자용)</a></div>
     ${NOTE(pop.ym)}`;
   return send(res, 200, page({ title: "복지용구사업소 창업 지역 분석 — 시·도별 사업소 수·고령 인구 대비 밀도 | 케어온길 비즈",
     desc: `전국 복지용구사업소 ${num(totT)}곳을 시·도·시·군·구별로 65세 이상 인구 대비 밀도, 재가기관 수, 최근 3년 신규 지정과 함께 비교합니다. 복지용구사업소 창업 입지 검토용 무료 참고 자료.`,
@@ -127,7 +127,7 @@ async function sidoPage(res, sido) {
       <p class="muted">재가기관 = 방문요양·주야간보호·방문목욕·방문간호·단기보호 기관 수. '목록'을 누르시면 그 지역 복지용구사업소의 이름·주소·전화를 보실 수 있습니다.</p></div>
     ${GUIDE}
     <div class="panel"><h2>다른 시·도</h2><p>${regs.filter((s) => s.cd !== sido).map((s) => `<a href="/biz/tool/${s.cd}">${esc(s.nm)}</a>`).join(" · ")}</p></div>
-    <div class="btns"><a class="btn pri" href="/biz/tool/compare?r=${rows.filter((x) => !x.city && x.n != null && x.g.cd).slice(0, 2).map((x) => `${sido}-${x.g.cd}`).join(",")}">⚖️ 후보 지역 2~3곳 비교하기</a><a class="btn" href="/biz?sido=${sido}">${esc(S.nm)} 요양원·주야간보호 지역 요약</a><a class="btn" href="/biz/tool">전국 비교</a></div>
+    <div class="btns"><a class="btn pri" href="/biz/tool/compare?r=${rows.filter((x) => !x.city && x.n != null && x.g.cd).slice(0, 2).map((x) => `${sido}-${x.g.cd}`).join(",")}">⚖️ 후보 지역 2~3곳 비교하기</a><a class="btn" href="/biz/tool/map?sido=${sido}">🗺️ 영구임대 단지 주변 사업소 지도</a><a class="btn" href="/biz?sido=${sido}">${esc(S.nm)} 요양원·주야간보호 지역 요약</a><a class="btn" href="/biz/tool">전국 비교</a></div>
     ${NOTE(pop.ym)}`;
   return send(res, 200, page({ title: `${S.nm} 복지용구사업소 창업 지역 분석 — 시·군·구별 사업소 수·고령 인구 대비 | 케어온길 비즈`,
     desc: `${S.nm} 복지용구사업소 ${num(T.n)}곳의 시·군·구별 분포. 65세 이상 1만 명당 사업소 수, 재가기관 수, 최근 3년 신규 지정을 비교한 창업 입지 참고 자료.`,

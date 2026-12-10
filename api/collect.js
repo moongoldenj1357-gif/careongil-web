@@ -4,6 +4,7 @@
 //  ?code=관리자코드&mode=status  → 진행 상황
 //  ?code=관리자코드&mode=hosp    → 요양병원(심평원): 하루 한 번 목록 → 상세(병상·진료과목·평가)가 없거나 30일 지난 곳부터
 //  ?code=관리자코드&mode=benefit → 보조금24(공공서비스 혜택) 중 노인·돌봄·장기요양 관련 저장 (하루 한 번, 쪽 단위로 이어서)
+//  ?code=관리자코드&mode=pgeo   → LH 영구임대 단지(lh_perm) 주소를 좌표로 (복지용구 창업 지도용)
 //  ?code=관리자코드&mode=hprobe  → 심평원(요양병원) API 응답 항목 확인용 (저장 안 함)
 //  ?code=관리자코드&mode=geo     → 주소 → 좌표(카카오) 채우기. 좌표 없는 기관부터, 하루 GEO_DAILY(기본 30,000)번 안쪽
 import { SIDOS, PRIORITY, STAY, listPage, detail } from "../lib/ltc.js";
@@ -145,13 +146,30 @@ export default async function handler(req, res) {
       await setState("hosp", h);
       return res.status(200).json({ 요양병원: !h.listDone ? "목록 받는 중" : worked ? "상세 채우는 중" : "채울 곳 없음", 이번에: worked, ...h });
     }
+    if (q.mode === "pgeo") {
+      let ok = 0, miss = 0;
+      while (left() > 8000) {
+        const rows = await sb("GET", "lh_perm?select=code,addr&geo_at=is.null&limit=40");
+        if (!rows.length) break;
+        await Promise.all(rows.map(async (r) => {
+          const a = String(r.addr || "");
+          let p = await geocode(a).catch(() => null);
+          // 통합된 시·도 이름을 카카오가 아직 모르면 옛 이름·시도 없이 한 번 더
+          if (!p && /^전남광주통합특별시/.test(a)) p = await geocode(a.replace(/^전남광주통합특별시/, /광산구|북구|서구|남구|동구/.test(a.split(" ")[1] || "") ? "광주광역시" : "전라남도")).catch(() => null);
+          if (!p) p = await geocode(a.split(" ").slice(1).join(" ")).catch(() => null);
+          if (p) ok++; else miss++;
+          await sb("PATCH", `lh_perm?code=eq.${encodeURIComponent(r.code)}`, { lat: p?.lat ?? null, lng: p?.lng ?? null, geo_at: new Date().toISOString() }, { Prefer: "return=minimal" });
+        }));
+      }
+      return res.status(200).json({ 영구임대좌표: { 이번에_찾음: ok, 못찾음: miss } });
+    }
     if (q.mode === "geo") {
       // 기관 주소의 좌표 ("가까운 순" 정렬용). 주소가 바뀌면 DB 트리거가 좌표를 비워 다시 채움
       let g = await getState("geo"); if (g.day !== today()) g = { day: today(), calls: 0, ok: 0, miss: 0 };
       const LIMIT = Number(process.env.GEO_DAILY || 30000);
       let worked = 0, stop = false;
       while (!stop && left() > 6000 && g.calls < LIMIT) {
-        const rows = await sb("GET", `ltc_insts?select=sym,pttn,addr&geo_at=is.null&addr=not.is.null&kind=neq.tool&limit=40`);
+        const rows = await sb("GET", `ltc_insts?select=sym,pttn,addr&geo_at=is.null&addr=not.is.null&limit=40`);
         if (!rows.length) break;
         for (let i = 0; i < rows.length; i += 8) {
           await Promise.all(rows.slice(i, i + 8).map(async (r) => {
@@ -167,6 +185,6 @@ export default async function handler(req, res) {
       await setState("geo", g);
       return res.status(200).json({ 좌표: worked ? "채우는 중" : "채울 기관 없음", 이번에: worked, ...g });
     }
-    return res.status(400).json({ 오류: "mode=list | detail | status | geo | hosp | hprobe | benefit" });
+    return res.status(400).json({ 오류: "mode=list | detail | status | geo | hosp | hprobe | benefit | pgeo" });
   } catch (e) { return res.status(500).json({ 오류: e.message }); }
 }
