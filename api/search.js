@@ -113,6 +113,13 @@ export default async function handler(req, res) {
         if (!by.has(r.sido_cd)) by.set(r.sido_cd, { cd: r.sido_cd, nm: r.sido_nm, sggs: [] });
         if (r.sgg_nm && r.sgg_nm !== r.sido_nm) by.get(r.sido_cd).sggs.push({ cd: r.sgg_cd, nm: r.sgg_nm, n: r.n });
       }
+      // 구가 새로 나뉜 시의 옛 시 코드(끝자리 0)는 구 이름과 겹치지 않게 '○○시 (구 미분류)'로 (예: 화성시 590)
+      for (const S of by.values()) for (const g of S.sggs) {
+        if (!/0$/.test(g.cd)) continue;
+        const kids = S.sggs.filter((k) => k !== g && k.cd.slice(0, 2) === g.cd.slice(0, 2) && /\s/.test(k.nm));
+        const city = kids[0]?.nm.split(" ")[0];
+        if (kids.length >= 2 && kids.every((k) => k.nm.startsWith(city + " ")) && (g.nm === city || g.nm.startsWith(city + " "))) g.nm = `${city} (구 미분류)`;
+      }
       res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
       return res.status(200).json({ sidos: [...by.values()].sort((a, b) => a.cd.localeCompare(b.cd)), kinds: KIND_NM });
     }
