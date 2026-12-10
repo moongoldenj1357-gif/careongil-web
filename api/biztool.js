@@ -58,12 +58,18 @@ async function nationPage(res) {
 
 // LH 건설임대(국민·영구) 호수 — 저소득 고령층이 많이 사는 곳을 가늠하는 참고값 (SH·지방공사 임대는 빠짐)
 const rentals = (sido) => sb(`lh_rental?select=sgg_cd,city,sgg_nm,natl,perm,total&sido_cd=eq.${sido}`).catch(() => []);
-const lowRent = (r) => (r ? (r.natl || 0) + (r.perm || 0) : 0);
-const RENT_NOTE = "공공임대 = LH 건설임대 중 국민임대·영구임대 호수(2026년 6월 기준, 서울주택도시공사(SH)·지방 도시공사 임대와 매입임대는 빠짐). 기초수급·저소득 어르신이 많이 사는 곳을 가늠하는 참고값입니다.";
+const lowRent = (r) => (r ? r.perm || 0 : 0);              // 영구임대 (기초수급·저소득 어르신 비중이 높은 유형)
+const natRent = (r) => (r ? r.natl || 0 : 0);              // 국민임대 (참고)
+const RENT_NOTE = `<details class="rentwhy"><summary>💡 영구임대 숫자는 왜 넣었나요?</summary>
+<p>복지용구는 장기요양등급 어르신이 1년 160만 원 한도 안에서 사거나 빌려 쓰는데, <b>기초생활수급자는 본인부담 0%, 저소득 감경 대상은 6~9%</b>만 냅니다. 그래서 수급자·저소득 어르신이 많은 곳은 전동침대·휠체어 대여 같은 복지용구 이용이 많을 수 있습니다.</p>
+<p><b>영구임대 아파트</b>는 기초생활수급자와 저소득 어르신이 많이 사는 공공임대 유형이라, 영구임대 호수는 이런 이용자가 모여 사는 곳을 가늠하는 단서가 됩니다. 한 단지에 모여 있어 배송·회수 동선을 짜기에도 유리합니다.</p>
+<p><b>국민임대</b>는 입주 소득 기준이 더 넓고 신도시에 많이 지어져 젊은 가구 비중이 높으므로, 어르신 수요 신호로는 약해 참고로만 보여 드립니다.</p>
+<p class="muted">한계: LH 건설임대만 들어 있습니다(2026년 6월 기준). 서울주택도시공사(SH)·지방 도시공사 임대와 매입임대는 빠져 있어, 특히 서울은 실제보다 적게 보입니다. 시·군·구 단위 숫자라 동네별 차이는 알 수 없고, 실제 수급자 수도 아닙니다. 참고 신호로만 봐 주세요.</p></details>`;
 
 async function sidoPage(res, sido) {
-  const regs = await regionNames(), S = regs.find((s) => s.cd === sido);
-  if (!S) { res.setHeader("Location", "/biz/tool"); return res.status(302).end(); }
+  const regs = await regionNames(), S0 = regs.find((s) => s.cd === sido);
+  if (!S0) { res.setHeader("Location", "/biz/tool"); return res.status(302).end(); }
+  const S = { ...S0, sggs: S0.sggs.filter((g) => !g.old) };   // 옛 시 코드는 아래 '시 전체' 줄로 합침
   const [tools, homes, pop] = await Promise.all([
     all(`ltc_insts?select=sgg_cd,designated&kind=eq.tool&sido_cd=eq.${sido}&order=sym.asc,pttn.asc`, 5000),
     all(`ltc_insts?select=sgg_cd,kind&kind=in.(${HOME.join(",")})&sido_cd=eq.${sido}&order=sym.asc,pttn.asc`, 20000),
@@ -113,11 +119,11 @@ async function sidoPage(res, sido) {
     ${low.length ? `<div class="panel"><h2>참고 신호</h2><p>65세 이상 인구 1만 명 이상인 시·군·구 가운데, 고령 인구에 비해 사업소가 <b>적은 곳</b>은 ${low.map((x) => `${nm(x)}(${x.d}곳)`).join(", ")}, <b>많은 곳</b>은 ${high.map((x) => `${nm(x)}(${x.d}곳)`).join(", ")}입니다. 시·도 평균은 ${avgD}곳입니다.</p>
       <p class="muted">사업소가 적은 곳은 경쟁이 덜할 수 있지만, 이웃 시·군·구 사업소가 배송·대여로 이미 맡고 있을 수 있습니다. '재가기관 ÷ 사업소'가 높을수록 사업소 하나가 맡을 수 있는 재가 이용자가 많다는 뜻으로 볼 수 있습니다 (시·도 평균 ${avgHp ?? "–"}).</p></div>` : ""}
     <div class="panel"><h2>시·군·구별 (65세 이상 1만 명당 사업소 적은 순)</h2><div class="tbl"><table>
-      <tr><th>시·군·구</th><th class="n">사업소</th><th class="n">신규(3년)</th><th class="n">65세 이상</th><th class="n">1만 명당</th><th class="n">재가기관</th><th class="n">재가÷사업소</th><th class="n">공공임대<br><small>영구·국민</small></th></tr>
+      <tr><th>시·군·구</th><th class="n">사업소</th><th class="n">신규(3년)</th><th class="n">65세 이상</th><th class="n">1만 명당</th><th class="n">재가기관</th><th class="n">재가÷사업소</th><th class="n">영구임대<br><small>LH 호수</small></th></tr>
       ${rows.map((x) => `<tr${x.city ? ' style="background:#fbf3e6"' : ""}><td>${nm(x)}${x.part ? " <span class=\"muted\">※</span>" : ""} ${x.city ? "" : `<a class="muted" href="/tool/${sido}/${x.g.cd}" title="사업소 목록">목록</a>`}</td><td class="n">${num(x.n)}</td><td class="n">${num(x.new3)}</td><td class="n">${num(x.p65)}</td><td class="n">${x.d ?? "–"}</td><td class="n">${num(x.home)}</td><td class="n">${x.hp ?? "–"}</td><td class="n">${x.lr == null ? "–" : num(x.lr)}</td></tr>`).join("")}
       <tr><th>${esc(S.nm)} 전체</th><th class="n">${num(T.n)}</th><th class="n">${num(T.new3)}</th><th class="n">${num(T.p65)}</th><th class="n">${avgD ?? "–"}</th><th class="n">${num(T.home)}</th><th class="n">${avgHp ?? "–"}</th><th class="n">${num(rent.filter((r) => !r.sgg_nm).reduce((a, r) => a + lowRent(r), 0) || null)}</th></tr></table></div>
       ${note.length ? `<p class="signal">※ ${note.join(". ")}.</p>` : ""}
-      <p class="muted">${RENT_NOTE}${(() => { const left = rent.filter((r) => r.sgg_nm && !r.sgg_cd && !usedCity.has(r.city) && lowRent(r)); return left.length ? ` LH 자료의 지역 이름이 지금 시·군·구와 맞지 않아(구 개편 등) 표에 넣지 못한 곳: ${left.map((r) => `${esc(r.sgg_nm)} ${num(lowRent(r))}호`).join(", ")}.` : ""; })()}</p>
+      ${RENT_NOTE}<p class="muted">${(() => { const left = rent.filter((r) => r.sgg_nm && !r.sgg_cd && !usedCity.has(r.city) && lowRent(r)); return left.length ? `영구임대: LH 자료의 지역 이름이 지금 시·군·구와 맞지 않아(구 개편 등) 표에 넣지 못한 곳 — ${left.map((r) => `${esc(r.sgg_nm)} ${num(lowRent(r))}호`).join(", ")}.` : ""; })()}</p>
       <p class="muted">재가기관 = 방문요양·주야간보호·방문목욕·방문간호·단기보호 기관 수. '목록'을 누르시면 그 지역 복지용구사업소의 이름·주소·전화를 보실 수 있습니다.</p></div>
     ${GUIDE}
     <div class="panel"><h2>다른 시·도</h2><p>${regs.filter((s) => s.cd !== sido).map((s) => `<a href="/biz/tool/${s.cd}">${esc(s.nm)}</a>`).join(" · ")}</p></div>
@@ -131,7 +137,7 @@ async function sidoPage(res, sido) {
 // ───────── 후보 지역 2~3곳 비교 ─────────
 const KNM = { visit_care: "방문요양", daycare: "주야간보호", visit_bath: "방문목욕", visit_nurse: "방문간호", short: "단기보호" };
 async function regionData(regs, sido, sgg) {
-  const S = regs.find((s) => s.cd === sido), G = S?.sggs.find((g) => g.cd === sgg);
+  const S0 = regs.find((s) => s.cd === sido), S = S0 && { ...S0, sggs: S0.sggs.filter((g) => !g.old) }, G = S?.sggs.find((g) => g.cd === sgg);
   if (!S || !G) return null;
   const since = new Date(Date.now() - 3 * 365.25 * 864e5).toISOString().slice(0, 10), old5 = new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10);
   const [tools, homes, pop, sidoTools, rent] = await Promise.all([
@@ -150,13 +156,14 @@ async function regionData(regs, sido, sgg) {
     old5: tools.filter((r) => r.designated && r.designated < old5).length, p65, p80, d: per(n, p65), sidoD: per(sidoTools.length, sido65),
     home: homes.length, byK, hp: n ? Math.round((homes.length / n) * 10) / 10 : null, dcNow, dcCap, perNow: n ? Math.round((dcNow / n) * 10) / 10 : null, orphan, ym: pop.ym,
     lr: rent.some((r) => r.sgg_cd === sgg) ? lowRent(rent.find((r) => r.sgg_cd === sgg)) : null,
+    nr: rent.some((r) => r.sgg_cd === sgg) ? natRent(rent.find((r) => r.sgg_cd === sgg)) : null,
     lrCity: !rent.some((r) => r.sgg_cd === sgg) && /\s/.test(G.nm) ? rent.find((r) => r.city === G.nm.split(" ")[0]) || null : null };
 }
 async function comparePage(res, q) {
   const regs = await regionNames();
   const picks = String(q.r || "").split(",").map((x) => x.trim()).filter((x) => /^\d{2}-\d{3}$/.test(x)).slice(0, 3);
   const data = (await Promise.all(picks.map((x) => regionData(regs, ...x.split("-"))))).filter(Boolean);
-  const opts = (sel) => `<option value="">시·군·구 선택</option>` + regs.map((s) => `<optgroup label="${esc(s.nm)}">${s.sggs.map((g) => `<option value="${s.cd}-${g.cd}"${sel === `${s.cd}-${g.cd}` ? " selected" : ""}>${esc(s.nm.replace(/특별자치시|특별자치도|광역시|특별시|통합특별시/, ""))} ${esc(g.nm)}</option>`).join("")}</optgroup>`).join("");
+  const opts = (sel) => `<option value="">시·군·구 선택</option>` + regs.map((s) => `<optgroup label="${esc(s.nm)}">${s.sggs.filter((g) => !g.old).map((g) => `<option value="${s.cd}-${g.cd}"${sel === `${s.cd}-${g.cd}` ? " selected" : ""}>${esc(s.nm.replace(/특별자치시|특별자치도|광역시|특별시|통합특별시/, ""))} ${esc(g.nm)}</option>`).join("")}</optgroup>`).join("");
   const form = `<form class="panel noprint" method="get" action="/biz/tool/compare" onsubmit="var v=[...this.querySelectorAll('select')].map(s=>s.value).filter(Boolean);location.href='/biz/tool/compare?r='+v.join(',');return false">
     <h2 style="margin-top:0">비교할 지역 고르기 (2~3곳)</h2>
     <div style="display:grid;gap:8px">${[0, 1, 2].map((i) => `<select style="padding:9px;border:1px solid var(--line);border-radius:8px;font-size:1rem">${opts(picks[i])}</select>`).join("")}</div>
@@ -180,7 +187,8 @@ async function comparePage(res, q) {
       ${row("재가기관 수", (x) => x.home, N, "high", "방문요양·주야간보호·방문목욕·방문간호·단기보호")}
       ${HOME.map((k) => row(`　${KNM[k]}`, (x) => x.byK[k], N, null)).join("")}
       ${row("주야간보호 이용자 (현원)", (x) => x.dcNow, (v, x) => `${N(v)}명 <small class="muted">/ 정원 ${N(x.dcCap)}</small>`, "high")}
-      ${row("공공임대 (영구·국민)", (x) => x.lr, (v, x) => (v == null ? (x.lrCity ? `<small class="muted">${esc(x.lrCity.city)} 전체 ${N(lowRent(x.lrCity))}</small>` : "–") : `${N(v)}호`), "high", "LH 건설임대 · 저소득 어르신 거주를 가늠하는 참고값")}
+      ${row("영구임대", (x) => x.lr, (v, x) => (v == null ? (x.lrCity ? `<small class="muted">${esc(x.lrCity.city)} 전체 ${N(lowRent(x.lrCity))}</small>` : "–") : `${N(v)}호`), "high", "LH · 기초수급·저소득 어르신이 많이 사는 공공임대 (아래 설명 참고)")}
+      ${row("국민임대 (참고)", (x) => x.nr, (v, x) => (v == null ? (x.lrCity ? `<small class="muted">${esc(x.lrCity.city)} 전체 ${N(natRent(x.lrCity))}</small>` : "–") : `${N(v)}호`), null, "젊은 가구 비중이 높아 어르신 수요 신호로는 약함")}
       <tr><td colspan="${data.length + 1}" style="background:var(--main-soft,#eef5f0);font-weight:800">사업소 하나가 맡을 수 있는 규모</td></tr>
       ${row("재가기관 ÷ 사업소", (x) => x.hp, D, "high", "높을수록 사업소 하나당 연계할 재가기관이 많음")}
       ${row("주야간 이용자 ÷ 사업소", (x) => x.perNow, D, "high")}
@@ -201,7 +209,7 @@ async function comparePage(res, q) {
         <li>사무실·창고 임대료와 대여 품목 세척·소독 공간</li>
         <li>지역 방문요양·주야간보호 기관, 병원 사회복지팀과의 관계 (단, 금품 제공·본인부담 할인으로 이용자를 소개받는 것은 금지)</li>
         <li>관할 시·군·구의 지정 절차와 의료기기 판매·임대업 신고 기준</li></ul></div>
-      <p class="muted">${RENT_NOTE}</p>
+      ${RENT_NOTE}
       ${GUIDE}${NOTE(data[0].ym)}`;
   }
   return send(res, 200, page({ title: `복지용구사업소 후보 지역 비교${data.length >= 2 ? ` — ${data.map((x) => x.short).join(" · ")}` : ""} | 케어온길 비즈`,

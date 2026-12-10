@@ -48,6 +48,14 @@ export async function regionNames() {
     if (!sidos.has(r.sido_cd)) sidos.set(r.sido_cd, { cd: r.sido_cd, nm: r.sido_nm, sggs: [] });
     if (r.sgg_nm && r.sgg_nm !== r.sido_nm) sidos.get(r.sido_cd).sggs.push({ cd: r.sgg_cd, nm: r.sgg_nm, n: r.n });
   }
+  // 구가 새로 나뉜 시(예: 화성시)는 공단 자료에 옛 시 코드(끝자리 0)가 남아 있고, 이름이 구 이름과 겹쳐 보일 수 있음
+  //  → 같은 시의 구 코드가 2개 이상 있으면 옛 코드는 '○○시 (구 미분류)'로 이름을 바꾸고 old 표시
+  for (const S of sidos.values()) for (const g of S.sggs) {
+    if (!/0$/.test(g.cd)) continue;
+    const kids = S.sggs.filter((k) => k !== g && k.cd.slice(0, 2) === g.cd.slice(0, 2) && /\s/.test(k.nm));
+    const city = kids[0]?.nm.split(" ")[0];
+    if (kids.length >= 2 && kids.every((k) => k.nm.startsWith(city + " ")) && (g.nm === city || g.nm.startsWith(city + " "))) { g.nm = `${city} (구 미분류)`; g.old = true; }
+  }
   return [...sidos.values()].sort((a, b) => a.cd.localeCompare(b.cd));
 }
 // 시·도(선택) 안의 시·군·구 × 기관 종류별 기관 수
@@ -80,7 +88,7 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{border-bottom:1p
 footer{color:var(--sub);font-size:.8rem;padding:24px 0 40px}
 .ntile{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ntile a{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:inherit;text-decoration:none}.ntile a:hover{border-color:#2f6b4f}.ntile .ni{font-size:1.35rem;line-height:1}.ntile b{display:block;font-size:.95rem}.ntile small{display:block;color:var(--sub);font-size:.8rem;margin-top:2px;line-height:1.35}@media(max-width:560px){.ntile{grid-template-columns:1fr}}.kv th{width:32%;font-weight:600;color:var(--sub)}.badge{display:inline-block;background:var(--main-soft);color:var(--main);border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-right:4px}.badge.w{background:var(--warm-soft);color:#9a5b00}
 ul.ck{padding-left:20px;margin:6px 0}ul.ck li{margin:3px 0}
-details{border-bottom:1px solid var(--line);padding:10px 0}details summary{cursor:pointer;font-weight:700}details p{margin:8px 0 4px}`;
+details{border-bottom:1px solid var(--line);padding:10px 0}.rentwhy{background:var(--main-soft);border:0;border-radius:10px;padding:10px 14px;margin:10px 0}.rentwhy p{margin:8px 0}details summary{cursor:pointer;font-weight:700}details p{margin:8px 0 4px}`;
 
 export function page({ title, desc, canonical, crumbs, body, ld2, robots }) {
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.nm, item: SITE + c.href })) };
