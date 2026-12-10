@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복지용구 창업 지도 — 영구임대 단지 주변 복지용구사업소 찾기 | 케어온길 비즈</title>
+<meta name="description" content="LH 영구임대 단지와 복지용구사업소를 지도에 함께 표시하고, 반경 2.5km 안의 사업소 수와 영구임대 세대수를 바로 보여 드립니다. 복지용구사업소 창업 입지 검토용 무료 참고 자료.">
+<link rel="canonical" href="https://www.careongil.kr/biz/tool/map"><link rel="icon" href="/favicon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="케어온길"><meta property="og:title" content="복지용구 창업 지도 — 영구임대 단지 주변 복지용구사업소 | 케어온길 비즈"><meta property="og:image" content="https://www.careongil.kr/og.png">
+<style>
+:root{--bg:#f7f4ee;--card:#fff;--ink:#1f2a24;--sub:#5d6a62;--line:#e4ded2;--main:#2f6b4f;--main-soft:#e6f0ea;--warm:#c8762f;--warm-soft:#fbefe2}
+*{box-sizing:border-box}html{font-size:16px}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.6}
+a{color:var(--main)}.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header{background:var(--main)}header a{color:#fff;font-weight:800;text-decoration:none;display:inline-block;padding:12px 0;font-size:1.1rem}
+.crumb{font-size:.85rem;color:var(--sub);margin:14px 0 4px}h1{font-size:1.45rem;margin:6px 0 8px;line-height:1.35}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+.panel h2{font-size:1.08rem;margin:0 0 8px}.muted{color:var(--sub);font-size:.88rem}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl select,.ctl button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.ctl button.on{background:var(--main);color:#fff;border-color:var(--main)}
+#map{width:100%;height:520px;border-radius:12px;border:1px solid var(--line);background:#eee}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--sub);margin-top:8px}.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.dotP{background:rgba(200,118,47,.55);border:2px solid #c8762f;border-radius:50%;cursor:pointer}
+.dotT{width:10px;height:10px;background:#2f6b4f;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #2f6b4f;cursor:pointer}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.res div{background:var(--main-soft);border-radius:10px;padding:10px;text-align:center}.res b{display:block;font-size:1.4rem;color:var(--main)}.res small{color:var(--sub)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#f6f3ec;font-size:.82rem;color:var(--sub)}td.n,th.n{text-align:right;white-space:nowrap}
+tr.pick{cursor:pointer}tr.pick:hover td{background:#fbf6ec}.tbl{overflow-x:auto}
+details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:700}
+.mk{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:700;color:#2f6b4f;opacity:.8}.mk svg{width:14px;height:14px}
+footer{margin:30px 0 0;padding:20px 0;border-top:1px solid var(--line);font-size:.82rem;color:var(--sub)}
+@media(max-width:640px){#map{height:420px}.res{grid-template-columns:1fr 1fr 1fr}.res b{font-size:1.15rem}}
+</style>
+<script defer src="/_vercel/insights/script.js"></script><script defer src="/visit.js"></script>
+</head><body>
+<header><div class="wrap"><a href="/">케어온길</a></div></header>
+<main class="wrap">
+<nav class="crumb"><a href="/biz">케어온길 비즈</a> › <a href="/biz/tool">복지용구사업소 지역 분석</a> › 창업 지도</nav>
+<h1>복지용구 창업 지도 — 영구임대 단지 주변에 사업소가 있을까?</h1>
+<p>LH <b>영구임대 단지</b>(주황 원)와 <b>복지용구사업소</b>(초록 점)를 한 지도에 보여 드립니다. 지도나 단지를 누르면 그 지점 <b>반경 안의 사업소 수</b>와 영구임대 세대수를 바로 계산합니다. 무료입니다.</p>
+
+<div class="panel">
+  <div class="ctl">
+    <select id="sido" aria-label="시·도"><option value="">시·도를 고르세요</option></select>
+    <span class="muted">반경</span>
+    <button type="button" data-r="1000">1km</button><button type="button" data-r="2500" class="on">2.5km</button><button type="button" data-r="5000">5km</button>
+    <span class="mk" style="margin-left:auto"><svg viewBox="0 0 100 100"><circle cx="50" cy="40" r="17" fill="#f5a35c"/><path d="M14 52 C 14 72, 30 84, 50 84 C 70 84, 86 72, 86 52" fill="none" stroke="#2f6b4f" stroke-width="12" stroke-linecap="round"/></svg>케어온길 비즈</span>
+  </div>
+  <div id="map" style="margin-top:10px"></div>
+  <div class="leg"><span><i style="background:rgba(200,118,47,.55);border:2px solid #c8762f"></i>LH 영구임대 단지 (원 크기 = 세대수)</span><span><i style="background:#2f6b4f"></i>복지용구사업소</span><span>· 지도를 누르면 반경이 그려집니다</span></div>
+  <p id="msg" class="muted" style="margin:8px 0 0"></p>
+</div>
+
+<div class="panel" id="pick" hidden>
+  <h2 id="pickT">선택한 지점</h2>
+  <div class="res"><div><b id="rT">–</b><small>반경 안 복지용구사업소</small></div><div><b id="rP">–</b><small>영구임대 단지</small></div><div><b id="rU">–</b><small>영구임대 포함 단지 세대수</small></div></div>
+  <div id="pickL" class="muted"></div>
+</div>
+
+<div class="panel" id="listP" hidden>
+  <h2>영구임대 단지별 주변 사업소 (반경 <span class="rr">2.5km</span>, 사업소 적은 순)</h2>
+  <p class="muted">줄을 누르면 지도에서 그 단지로 갑니다. 사업소가 적다고 꼭 유리한 것은 아닙니다 — 이웃 지역 사업소가 배송으로 이미 맡고 있을 수 있습니다.</p>
+  <div class="tbl"><table><thead><tr><th>단지</th><th class="n">세대수</th><th class="n">반경 안 사업소</th><th class="n">반경 안 영구임대 세대</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
+
+<div class="panel">
+  <h2>이 지도를 볼 때 알아 두실 것</h2>
+  <details><summary>💡 왜 영구임대 단지를 보나요?</summary><p>복지용구는 장기요양등급 어르신이 연 160만 원 한도 안에서 사거나 빌려 쓰는데, 기초생활수급자는 본인부담 0%, 저소득 감경 대상은 6~9%만 냅니다. 영구임대 아파트는 이런 어르신이 많이 사는 공공임대 유형이고 한 단지에 모여 있어, 수요와 배송 동선을 가늠하는 단서가 됩니다.</p></details>
+  <details><summary>왜 반경 2.5km인가요?</summary><p>복지용구는 사업소가 집으로 배송·설치·회수하는 방식이라, 걸어서 오는 손님보다 차로 다니는 거리가 중요합니다. 2.5km는 도심에서 차로 10분 안팎인 거리로 흔히 쓰는 기준이며, 1km·5km로 바꿔 보실 수 있습니다.</p></details>
+  <details><summary>자료의 한계</summary><p>영구임대는 LH 단지만 들어 있습니다(한국토지주택공사 전국 LH아파트 단지정보, 2026년 8월). 서울주택도시공사(SH)·지방 도시공사 영구임대는 빠져 있어, 특히 서울은 실제보다 적게 보입니다. 세대수는 단지 전체 세대수라 국민임대 등이 섞인 단지는 영구임대만의 세대수가 아닙니다. 복지용구사업소 위치는 국민건강보험공단에 등록된 주소를 좌표로 바꾼 것이라 일부는 표시되지 않을 수 있습니다.</p></details>
+  <p class="muted" style="margin-top:10px">케어온길은 특정 지역이나 기관을 추천하지 않습니다. 실제 입지는 임대료, 매물, 지정 기준, 주변 재가기관과의 관계를 함께 보고 판단해 주세요. <a href="/biz/tool">시·군·구별 비교 보기</a> · <a href="/biz/tool/compare">후보 지역 2~3곳 비교</a></p>
+</div>
+</main>
+<footer><div class="wrap"><p>자료: 한국토지주택공사 전국 LH아파트 단지정보, 국민건강보험공단 장기요양기관 정보(공공데이터포털). 지도: 카카오맵.</p>
+<p><a href="/">케어온길 (보호자용)</a> · <a href="/biz">케어온길 비즈 (운영·창업)</a> · <a href="/privacy.html">개인정보처리방침</a> · <a href="/terms.html">이용약관</a> · <a href="/feedback">✉️ 의견 보내기</a></p>
+<p>주식회사 벤투런 · 대표 문창조 · 사업자등록번호 588-86-02083 · 031-818-6336</p></div></footer>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (n) => (n == null ? "–" : Number(n).toLocaleString("ko-KR"));
+const km = (a, b) => { const R = 6371, t = Math.PI / 180, dLa = (b.lat - a.lat) * t, dLo = (b.lng - a.lng) * t; const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+let K, map, circle, overlays = [], D = null, RAD = 2500;
+
+function loadKakao() {
+  return fetch("/api/config").then((r) => r.json()).then((c) => new Promise((ok, no) => {
+    if (!c.kakaoJsKey) return no(new Error("지도가 아직 준비되지 않았습니다"));
+    const s = document.createElement("script");
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(c.kakaoJsKey)}&autoload=false`;
+    s.onload = () => window.kakao.maps.load(() => ok(window.kakao));
+    s.onerror = () => no(new Error("지도를 불러오지 못했습니다"));
+    document.head.appendChild(s);
+  }));
+}
+function dot(cls, size, lat, lng, title, onclick) {
+  const el = document.createElement("div"); el.className = cls; el.title = title;
+  if (size) { el.style.width = el.style.height = size + "px"; }
+  el.addEventListener("click", (e) => { e.stopPropagation(); onclick(); });
+  const o = new K.maps.CustomOverlay({ position: new K.maps.LatLng(lat, lng), content: el, yAnchor: 0.5, xAnchor: 0.5, zIndex: cls === "dotT" ? 3 : 2 });
+  o.setMap(map); overlays.push(o);
+}
+function around(p) {
+  const T = D.tools.filter((t) => km(p, t) * 1000 <= RAD), P = D.perm.filter((x) => km(p, x) * 1000 <= RAD);
+  return { T, P, U: P.reduce((a, x) => a + (x.u || 0), 0) };
+}
+function pickAt(p, title) {
+  if (circle) circle.setMap(null);
+  circle = new K.maps.Circle({ center: new K.maps.LatLng(p.lat, p.lng), radius: RAD, strokeWeight: 2, strokeColor: "#2f6b4f", strokeOpacity: 0.8, fillColor: "#2f6b4f", fillOpacity: 0.07 });
+  circle.setMap(map);
+  const a = around(p);
+  $("#pick").hidden = false; $("#pickT").textContent = title || "선택한 지점";
+  $("#rT").textContent = num(a.T.length) + "곳"; $("#rP").textContent = num(a.P.length) + "곳"; $("#rU").textContent = num(a.U);
+  const near = a.T.map((t) => ({ t, d: km(p, t) })).sort((x, y) => x.d - y.d).slice(0, 6);
+  $("#pickL").innerHTML = near.length ? `가까운 사업소: ${near.map((x) => `${esc(x.t.n)} (${x.d.toFixed(1)}km)`).join(" · ")}` : `반경 ${RAD / 1000}km 안에 등록된 복지용구사업소가 없습니다.`;
+}
+function drawList() {
+  const rows = D.perm.map((x) => { const a = around(x); return { x, t: a.T.length, u: a.U }; }).sort((a, b) => a.t - b.t || b.x.u - a.x.u);
+  $("#tb").innerHTML = rows.map((r, i) => `<tr class="pick" data-i="${D.perm.indexOf(r.x)}"><td><b>${esc(r.x.n)}</b><br><span class="muted">${esc(r.x.a)} · ${esc(r.x.t)}${r.x.b ? ` · ${esc(r.x.b.slice(0, 4))}년` : ""}</span></td><td class="n">${num(r.x.u)}</td><td class="n"><b>${num(r.t)}</b></td><td class="n">${num(r.u)}</td></tr>`).join("");
+  document.querySelectorAll(".rr").forEach((e) => (e.textContent = RAD / 1000 + "km"));
+  $("#listP").hidden = !rows.length;
+}
+async function loadSido(sd) {
+  overlays.forEach((o) => o.setMap(null)); overlays = []; if (circle) circle.setMap(null); $("#pick").hidden = true; $("#listP").hidden = true;
+  if (!sd) return;
+  $("#msg").textContent = "불러오는 중…";
+  try {
+    const r = await fetch("/api/toolmap?sido=" + sd), j = await r.json();
+    if (!r.ok) throw new Error(j.오류 || "불러오지 못했습니다");
+    D = j;
+    const b = new K.maps.LatLngBounds();
+    for (const x of D.perm) { const s = Math.max(14, Math.min(44, Math.sqrt(x.u || 100) * 1.1)); dot("dotP", s, x.lat, x.lng, `${x.n} · ${num(x.u)}세대`, () => pickAt(x, `${x.n} (${num(x.u)}세대)`)); b.extend(new K.maps.LatLng(x.lat, x.lng)); }
+    for (const t of D.tools) { dot("dotT", 0, t.lat, t.lng, t.n, () => pickAt(t, t.n)); b.extend(new K.maps.LatLng(t.lat, t.lng)); }
+    if (!b.isEmpty()) map.setBounds(b);
+    const ng = D.noGeo || {};
+    $("#msg").textContent = `영구임대 단지 ${num(D.perm.length)}곳 · 복지용구사업소 ${num(D.tools.length)}곳` + ((ng.tools || ng.perm) ? ` (좌표가 아직 없는 ${[ng.perm ? `단지 ${ng.perm}곳` : "", ng.tools ? `사업소 ${ng.tools}곳` : ""].filter(Boolean).join("·")}은 빠져 있습니다)` : "");
+    drawList();
+    history.replaceState(null, "", "/biz/tool/map?sido=" + sd);
+  } catch (e) { $("#msg").textContent = e.message; }
+}
+document.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => {
+  RAD = +b.dataset.r; document.querySelectorAll("[data-r]").forEach((x) => x.classList.toggle("on", x === b));
+  if (D) { drawList(); if (circle) { const c = circle.getPosition(); pickAt({ lat: c.getLat(), lng: c.getLng() }, $("#pickT").textContent); } }
+}));
+$("#tb").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const x = D.perm[+tr.dataset.i]; map.setCenter(new K.maps.LatLng(x.lat, x.lng)); map.setLevel(6); pickAt(x, `${x.n} (${num(x.u)}세대)`); $("#map").scrollIntoView({ behavior: "smooth", block: "center" }); });
+(async () => {
+  try {
+    const [k, reg] = await Promise.all([loadKakao(), fetch("/api/search?mode=regions").then((r) => r.json())]);
+    K = k; map = new K.maps.Map($("#map"), { center: new K.maps.LatLng(36.4, 127.8), level: 12 });
+    map.addControl(new K.maps.ZoomControl(), K.maps.ControlPosition.RIGHT);
+    K.maps.event.addListener(map, "click", (e) => { if (D) pickAt({ lat: e.latLng.getLat(), lng: e.latLng.getLng() }, "지도에서 고른 지점"); });
+    $("#sido").innerHTML += (reg.sidos || []).map((s) => `<option value="${s.cd}">${esc(s.nm)}</option>`).join("");
+    $("#sido").addEventListener("change", (e) => loadSido(e.target.value));
+    const q = new URLSearchParams(location.search).get("sido");
+    if (q && /^\d{2}$/.test(q)) { $("#sido").value = q; loadSido(q); } else $("#msg").textContent = "시·도를 고르시면 지도에 표시됩니다.";
+  } catch (e) { $("#msg").textContent = e.message; }
+})();
+</script>
+</body></html>
