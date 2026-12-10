@@ -3,7 +3,7 @@
 //   - 전국(중앙부처·공공기관) + 해당 시도 전체 + 해당 시군구 것을 함께 돌려줌
 import { sb, sbAll } from "../lib/db.js";
 
-const COLS = "id,name,summary,org,org_type,field,support_type,target,criteria,content,how,deadline,url,phone,recv,views,tags,cond,sido_cd,sgg_cd,src_updated";
+const COLS = "id,name,summary,org,city,org_type,field,support_type,target,criteria,content,how,deadline,url,phone,recv,views,tags,cond,sido_cd,sgg_cd,src_updated";
 const ok = (s, re) => s == null || re.test(String(s));
 
 export default async function handler(req, res) {
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
       const all = await sbAll("gov_benefits?select=sido_cd,sgg_cd,tags,cond");
       const by = { 전체: all.length, 전국: 0, 시도만: 0, 시군구: 0, 조건있음: 0, 태그: {} };
       for (const r of all) {
-        if (!r.sido_cd) by.전국++; else if (!r.sgg_cd) by.시도만++; else by.시군구++;
+        if (!r.sido_cd) by.전국++; else if (r.sido_cd === "00") by.지역미상 = (by.지역미상 || 0) + 1; else if (!r.sgg_cd) by.시도만++; else by.시군구++;
         if (r.cond && Object.keys(r.cond).length) by.조건있음++;
         for (const t of r.tags || []) by.태그[t] = (by.태그[t] || 0) + 1;
       }
@@ -24,8 +24,13 @@ export default async function handler(req, res) {
     const tag = /^(senior|op|dementia|ltc|discharge|alone|care|medical|housing|meal|job)$/.test(q.tag || "") ? q.tag : "senior";
     const where = [`tags=cs.{${tag}}`];
     const area = ["sido_cd.is.null"];
-    if (sido) area.push(`and(sido_cd.eq.${sido},sgg_cd.is.null)`);
-    if (sido && sgg) area.push(`and(sido_cd.eq.${sido},sgg_cd.eq.${sgg})`);
+    if (sido) area.push(`and(sido_cd.eq.${sido},sgg_cd.is.null,city.is.null)`);
+    if (sido && sgg) {
+      area.push(`and(sido_cd.eq.${sido},sgg_cd.eq.${sgg})`);
+      const nm = (await sb(`sgg_names?select=sgg_nm&sido_cd=eq.${sido}&sgg_cd=eq.${sgg}&limit=1`))[0]?.sgg_nm || "";
+      const city = nm.includes(" ") ? nm.split(" ")[0] : "";               // "청주시 상당구" → 청주시 전체 사업도 함께
+      if (city) area.push(`and(sido_cd.eq.${sido},city.eq.${encodeURIComponent(city)})`);
+    }
     const kw = String(q.q || "").replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 20);
     const k = encodeURIComponent(kw);
     if (kw) where.push(`and=(or(${area.join(",")}),or(name.ilike.*${k}*,target.ilike.*${k}*,content.ilike.*${k}*))`);

@@ -95,10 +95,10 @@ export default async function handler(req, res) {
     if (q.mode === "benefit") {
       let b = await getState("benefit"); if (b.day !== today() || q.reset === "1") b = { day: today(), step: "list", page: 1, pages: null, saved: 0, cond: 0, log: [] };
       if (b.step === "done") return res.status(200).json({ 혜택: "오늘 이미 끝남", ...b });
-      const match = b.step === "list" ? regionMatcher(await sb("GET", "sgg_names?select=sido_cd,sgg_cd,sgg_nm")) : null;
+      const names = b.step === "list" ? await sb("GET", "sgg_names?select=sido_cd,sgg_cd,sgg_nm") : null, match = names ? regionMatcher(names) : null;
       const ids = b.step === "cond" ? await allIds() : null;
       while (left() > 18000 && b.step !== "done") {
-        let r; try { r = b.step === "list" ? await saveListPage(b.page, match) : await saveCondPage(b.page, ids); } catch (e) { b.lastErr = e.message.slice(0, 160); break; }
+        let r; try { r = b.step === "list" ? await saveListPage(b.page, match, names) : await saveCondPage(b.page, ids); } catch (e) { b.lastErr = e.message.slice(0, 160); break; }
         b.log = [...(b.log || []).slice(-6), { 단계: b.step, ...r, 항목예: b.page === 1 ? r.항목예 : undefined }];
         if (r.오류) { b.lastErr = r.오류; break; }
         b.pages = r.쪽수; if (b.step === "list") b.saved += r.저장; else b.cond += r.조건저장;
