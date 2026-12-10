@@ -21,6 +21,9 @@ h1{font-size:1.5rem;margin:0 0 4px;line-height:1.35}
 h2{font-size:1.2rem;margin:34px 0 10px;padding-top:14px;border-top:2px solid var(--main-soft)}
 h3{font-size:1rem;margin:20px 0 6px}
 .meta{color:var(--sub);font-size:.9rem}
+.mk{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;color:#2f6b4f;opacity:.75;white-space:nowrap}.mk svg{width:14px;height:14px;flex:none}
+.h2m{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.h2m .mk{font-size:.7rem}.mkr{text-align:right;margin-top:3px}.mkr .mk{opacity:.6}
+.wm{display:none;position:fixed;top:62%;left:50%;transform:translate(-50%,-50%) rotate(-22deg);align-items:center;gap:14px;font-size:54px;font-weight:800;color:#2f6b4f;opacity:.06;z-index:0;pointer-events:none;white-space:nowrap}.wm svg{width:70px;height:70px}
 .brand{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:.85rem;color:var(--sub)}.brand svg{width:22px;height:22px;flex:none}.brand b{color:#2f6b4f;font-weight:800}.brand .tag{margin-left:auto}
 
 .lead{background:var(--main-soft);border-radius:12px;padding:14px 16px;margin:16px 0}
@@ -50,7 +53,7 @@ tr.me td{background:#fff7e0;font-weight:700}
 .tag{display:inline-block;background:var(--warm);color:#fff;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700;margin-left:6px;vertical-align:middle}
 #msg{padding:60px 0;text-align:center}
 .samplebar{background:#c8762f;color:#fff;border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:.9rem;font-weight:600}
-@media print{.samplebar{background:none;color:#c8762f;border:2px solid #c8762f}.doc::before{content:"견본";position:fixed;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-25deg);font-size:140px;font-weight:800;color:rgba(200,118,47,.10);z-index:0;pointer-events:none}}
+@media print{.samplebar{background:none;color:#c8762f;border:2px solid #c8762f}.doc.is-sample::before{content:"견본";position:fixed;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-25deg);font-size:140px;font-weight:800;color:rgba(200,118,47,.10);z-index:0;pointer-events:none}}
 .ask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px;margin:0 0 40px}
 .ask h2{border:0;margin:0 0 6px;padding:0}
 .ask details{border-bottom:1px solid var(--line);padding:10px 0}.ask summary{cursor:pointer;font-weight:600}
@@ -66,8 +69,9 @@ tr.me td{background:#fff7e0;font-weight:700}
 @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 .asktip{background:var(--main-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;margin:12px 0}
 @media print{
-  @page{size:A4;margin:14mm 14mm 16mm;@bottom-center{content:"케어온길 비즈 · www.careongil.kr/biz";font-size:8pt;color:#9a9a9a}@bottom-right{content:counter(page) " / " counter(pages);font-size:8pt;color:#9a9a9a}}
+  @page{size:A4;margin:14mm 14mm 16mm;@top-right{content:"케어온길 비즈 지역 분석 리포트";font-size:7.5pt;color:#9fb5a8}@bottom-center{content:"케어온길 비즈 · www.careongil.kr/biz";font-size:8pt;color:#9a9a9a}@bottom-right{content:counter(page) " / " counter(pages);font-size:8pt;color:#9a9a9a}}
   body{background:#fff;font-size:12px}
+  .wm{display:flex!important}
   .bar,.noprint{display:none!important}
   .doc{border:0;padding:0;margin:0}
   h2{break-after:avoid}
@@ -78,10 +82,13 @@ tr.me td{background:#fff7e0;font-weight:700}
 </head>
 <body>
 <div class="bar noprint"><div class="wrap"><a href="/biz">케어온길 비즈</a><span><a id="back" href="#">신청 확인</a> &nbsp; <button onclick="print()">PDF로 저장 · 인쇄</button></span></div></div>
+<div class="wm" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="40" r="17" fill="#f5a35c"/><path d="M14 52 C 14 72, 30 84, 50 84 C 70 84, 86 72, 86 52" fill="none" stroke="#2f6b4f" stroke-width="12" stroke-linecap="round"/></svg><span>케어온길 비즈</span></div>
 <div class="wrap"><div id="msg">보고서를 불러오는 중입니다…</div><article class="doc" id="doc" hidden></article>
 <section class="ask noprint" id="ask" hidden></section></div>
 <script>
 const $ = (s) => document.querySelector(s);
+const LOGO = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="40" r="17" fill="#f5a35c"/><path d="M14 52 C 14 72, 30 84, 50 84 C 70 84, 86 72, 86 52" fill="none" stroke="#2f6b4f" stroke-width="12" stroke-linecap="round"/></svg>`;
+const MK = (t = "케어온길 비즈") => `<span class="mk">${LOGO}<span>${t}</span></span>`;   // 곳곳에 찍는 작은 로고
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const n = (x) => (x == null ? "–" : Number(x).toLocaleString("ko-KR"));
 const p = (x) => (x == null ? "–" : x + "%");
@@ -93,7 +100,7 @@ const sampleP = new URLSearchParams(location.search).get("sample"); // basic | d
 $("#back").href = "/order?t=" + encodeURIComponent(t);
 
 function kpi(label, val, sub) { return `<div class="kpi"><small>${label}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ""}</div>`; }
-function table(head, rows, cls = "") { return `<div class="tbl"><table class="${cls}"><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.join("")}</table></div>`; }
+function table(head, rows, cls = "") { return `<div class="tbl"><table class="${cls}"><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.join("")}</table><div class="mkr">${MK("케어온길 비즈 분석 · careongil.kr/biz")}</div></div>`; }
 
 // 개원 후 누적 손익 꺾은선
 function rampSvg(series, title) {
@@ -110,7 +117,7 @@ function rampSvg(series, title) {
     g += `<circle cx="${x(s.minM)}" cy="${y(s.min)}" r="4" fill="${col[i]}"/><text x="${x(s.minM) + (i ? 0 : 8)}" y="${y(s.min) + (i ? -10 : 20)}" text-anchor="${i ? "middle" : "start"}" font-size="11" font-weight="700" fill="${col[i]}">최저 ${s.min < 0 ? "−" : ""}${eok(Math.abs(s.min))} (${s.minM}개월)</text>`;
   });
   g += `<rect x="${L}" y="12" width="14" height="4" fill="${col[0]}"/><text x="${L + 20}" y="18" font-size="11">매달 ${series[0].step}%p씩 참</text><rect x="${L + 160}" y="12" width="14" height="4" fill="${col[1]}"/><text x="${L + 180}" y="18" font-size="11">매달 ${series[1].step}%p씩 참</text>`;
-  return `<div class="chart"><b style="font-size:.95rem">${esc(title)}</b><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(title)}">${g}</svg></div>`;
+  return `<div class="chart"><b style="font-size:.95rem">${esc(title)}</b><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(title)}">${g}</svg><div class="mkr">${MK("케어온길 비즈")}</div></div>`;
 }
 function rampText(series) {
   const [s, f] = series;
@@ -146,7 +153,7 @@ function render(R) {
   const sizeGap = big && small && big !== small ? big.occ - small.occ : 0;
   const pl50 = R.plStd.rows[1], be = pl50.be, newO = R.newOcc?.n ? R.newOcc.occ : null;
   const at = (pl, o) => pl.rows.find((x) => x.occ === o) || pl.rows[0];
-  let secN = 0; const H2 = (t) => `<h2>${++secN}. ${t}</h2>`;
+  let secN = 0; const H2 = (t) => `<h2 class="h2m"><span>${++secN}. ${t}</span>${MK()}</h2>`;
   document.title = `${R.product_nm} — ${place} · ${KN} | 케어온길`;
 
   // ===== 머리말 + 한 줄 결론 =====
@@ -425,6 +432,7 @@ const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) -
     if (j.sample) {
       // 견본 표시: 맨 위 띠 + 인쇄 시 '견본' 워터마크. AI 질문 칸 대신 안내만
       document.title = `[${j.product_nm} 견본] ` + document.title;
+      $("#doc").classList.add("is-sample");
       $("#doc").insertAdjacentHTML("afterbegin", `<div class="samplebar">견본 · ${esc(j.product_nm)} — 실제 리포트와 똑같은 방식으로, 발행일 기준 최신 공단 자료로 만든 화면입니다. 구매하시면 원하시는 지역·기관 종류로 같은 구성의 리포트를 받으십니다.</div>`);
       document.querySelectorAll(".asktip").forEach((x) => x.remove());
       $("#ask").hidden = false;
