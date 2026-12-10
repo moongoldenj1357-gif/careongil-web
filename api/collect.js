@@ -3,11 +3,13 @@
 //  ?code=관리자코드&mode=detail  → 상세가 없거나 30일 지난 기관부터 채움 (하루 9,000번 안쪽)
 //  ?code=관리자코드&mode=status  → 진행 상황
 //  ?code=관리자코드&mode=hosp    → 요양병원(심평원): 하루 한 번 목록 → 상세(병상·진료과목·평가)가 없거나 30일 지난 곳부터
+//  ?code=관리자코드&mode=benefit → 보조금24(공공서비스 혜택) 중 노인·돌봄·장기요양 관련 저장 (하루 한 번, 쪽 단위로 이어서)
 //  ?code=관리자코드&mode=hprobe  → 심평원(요양병원) API 응답 항목 확인용 (저장 안 함)
 //  ?code=관리자코드&mode=geo     → 주소 → 좌표(카카오) 채우기. 좌표 없는 기관부터, 하루 GEO_DAILY(기본 30,000)번 안쪽
 import { SIDOS, PRIORITY, STAY, listPage, detail } from "../lib/ltc.js";
 import { geocode } from "../lib/kakao.js";
 import { probe as hiraProbe, regionMatcher, hospListPage, hospBasisRow, hospDetail } from "../lib/hira.js";
+import { saveListPage, saveCondPage, allIds } from "../lib/gov24.js";
 export const config = { maxDuration: 60 };
 const SB_URL = (process.env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 const SB_KEY = process.env.SUPABASE_SECRET_KEY ?? "";
@@ -90,6 +92,21 @@ export default async function handler(req, res) {
       await setState("detail", d);
       return res.status(200).json({ 상세: worked ? "채우는 중" : "채울 기관 없음", 이번에: worked, ...d });
     }
+    if (q.mode === "benefit") {
+      let b = await getState("benefit"); if (b.day !== today() || q.reset === "1") b = { day: today(), step: "list", page: 1, pages: null, saved: 0, cond: 0, log: [] };
+      if (b.step === "done") return res.status(200).json({ 혜택: "오늘 이미 끝남", ...b });
+      const match = b.step === "list" ? regionMatcher(await sb("GET", "sgg_names?select=sido_cd,sgg_cd,sgg_nm")) : null;
+      const ids = b.step === "cond" ? await allIds() : null;
+      while (left() > 18000 && b.step !== "done") {
+        let r; try { r = b.step === "list" ? await saveListPage(b.page, match) : await saveCondPage(b.page, ids); } catch (e) { b.lastErr = e.message.slice(0, 160); break; }
+        b.log = [...(b.log || []).slice(-6), { 단계: b.step, ...r, 항목예: b.page === 1 ? r.항목예 : undefined }];
+        if (r.오류) { b.lastErr = r.오류; break; }
+        b.pages = r.쪽수; if (b.step === "list") b.saved += r.저장; else b.cond += r.조건저장;
+        if (b.page >= r.쪽수) { if (b.step === "list") { b.step = "cond"; b.page = 1; break; } else b.step = "done"; } else b.page++;
+      }
+      await setState("benefit", b);
+      return res.status(200).json({ 혜택: b });
+    }
     if (q.mode === "hosp") {
       let h = await getState("hosp"); if (h.day !== today() || q.reset === "1") h = { day: today(), page: 1, listDone: false, listed: 0, noRegion: 0, done: 0, errors: 0 };
       // 1) 목록 (하루 한 번, 300개씩 쪽 단위로 이어서)
@@ -150,6 +167,6 @@ export default async function handler(req, res) {
       await setState("geo", g);
       return res.status(200).json({ 좌표: worked ? "채우는 중" : "채울 기관 없음", 이번에: worked, ...g });
     }
-    return res.status(400).json({ 오류: "mode=list | detail | status | geo | hosp | hprobe" });
+    return res.status(400).json({ 오류: "mode=list | detail | status | geo | hosp | hprobe | benefit" });
   } catch (e) { return res.status(500).json({ 오류: e.message }); }
 }
