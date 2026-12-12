@@ -29,7 +29,8 @@ h3{font-size:1rem;margin:20px 0 6px}
 .lead{background:var(--main-soft);border-radius:12px;padding:14px 16px;margin:16px 0}
 .lead li{margin:6px 0}.doc ul{padding-left:20px}.doc li{margin:4px 0}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
-@media (max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.doc{padding:20px 14px}}
+.kpis.k4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:640px){.kpis,.kpis.k4{grid-template-columns:repeat(2,1fr)}.doc{padding:20px 14px}}
 .kpi{background:#f6f3ec;border-radius:10px;padding:10px 12px}
 .kpi small{color:var(--sub);display:block;font-size:.8rem}
 .kpi b{font-size:1.25rem}
@@ -69,7 +70,7 @@ tr.me td{background:#fff7e0;font-weight:700}
 @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 .asktip{background:var(--main-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;margin:12px 0}
 @media print{
-  @page{size:A4;margin:14mm 14mm 16mm;@top-right{content:"케어온길 비즈 지역 분석 리포트";font-size:7.5pt;color:#9fb5a8}@bottom-center{content:"케어온길 비즈 · www.careongil.kr/biz";font-size:8pt;color:#9a9a9a}@bottom-right{content:counter(page) " / " counter(pages);font-size:8pt;color:#9a9a9a}}
+  @page{size:A4;margin:14mm 14mm 16mm;@top-right{content:"케어온길 비즈 분석 리포트";font-size:7.5pt;color:#9fb5a8}@bottom-center{content:"케어온길 비즈 · www.careongil.kr/biz";font-size:8pt;color:#9a9a9a}@bottom-right{content:counter(page) " / " counter(pages);font-size:8pt;color:#9a9a9a}}
   body{background:#fff;font-size:12px}
   .wm{display:flex!important}
   .bar,.noprint{display:none!important}
@@ -85,6 +86,7 @@ tr.me td{background:#fff7e0;font-weight:700}
 <div class="wm" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="40" r="17" fill="#f5a35c"/><path d="M14 52 C 14 72, 30 84, 50 84 C 70 84, 86 72, 86 52" fill="none" stroke="#2f6b4f" stroke-width="12" stroke-linecap="round"/></svg><span>케어온길 비즈</span></div>
 <div class="wrap"><div id="msg">보고서를 불러오는 중입니다…</div><article class="doc" id="doc" hidden></article>
 <section class="ask noprint" id="ask" hidden></section></div>
+<script src="/evalview.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const LOGO = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="40" r="17" fill="#f5a35c"/><path d="M14 52 C 14 72, 30 84, 50 84 C 70 84, 86 72, 86 52" fill="none" stroke="#2f6b4f" stroke-width="12" stroke-linecap="round"/></svg>`;
@@ -96,7 +98,7 @@ const man = (w) => (w == null ? "–" : (Math.round(w / 10000)).toLocaleString("
 const eok = (w) => (Math.abs(w) >= 1e8 ? (w / 1e8).toFixed(1) + "억 원" : man(w));
 const sgn = (w) => `<span class="${w < 0 ? "neg" : "pos"}">${w < 0 ? "−" : "+"}${man(Math.abs(w))}</span>`;
 const t = new URLSearchParams(location.search).get("t") || "";
-const sampleP = new URLSearchParams(location.search).get("sample"); // basic | detail → 견본 (주문 없이 실제 계산으로 만듦)
+const sampleP = new URLSearchParams(location.search).get("sample"); // basic | detail | eval → 견본 (주문 없이 실제 계산으로 만듦)
 $("#back").href = "/order?t=" + encodeURIComponent(t);
 
 function kpi(label, val, sub) { return `<div class="kpi"><small>${label}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ""}</div>`; }
@@ -425,19 +427,19 @@ const ps = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) -
 const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
 (async () => {
   try {
-    const r = await fetch(sampleP ? "/api/sample?p=" + (sampleP === "detail" ? "detail" : "basic") : "/api/order?report=1&t=" + encodeURIComponent(t));
+    const r = await fetch(sampleP ? "/api/sample?p=" + (["detail", "eval"].includes(sampleP) ? sampleP : "basic") : "/api/order?report=1&t=" + encodeURIComponent(t));
     const j = await r.json();
     if (!r.ok) throw new Error(j.오류 || "보고서를 불러오지 못했습니다");
-    render(j);
+    if (j.product === "eval") renderEval(j); else render(j);
     if (j.sample) {
       // 견본 표시: 맨 위 띠 + 인쇄 시 '견본' 워터마크. AI 질문 칸 대신 안내만
       document.title = `[${j.product_nm} 견본] ` + document.title;
       $("#doc").classList.add("is-sample");
-      $("#doc").insertAdjacentHTML("afterbegin", `<div class="samplebar">견본 · ${esc(j.product_nm)} — 실제 리포트와 똑같은 방식으로, 발행일 기준 최신 공단 자료로 만든 화면입니다. 구매하시면 원하시는 지역·기관 종류로 같은 구성의 리포트를 받으십니다.</div>`);
+      $("#doc").insertAdjacentHTML("afterbegin", `<div class="samplebar">견본 · ${esc(j.product_nm)} — 실제 리포트와 똑같은 방식으로, 발행일 기준 최신 공단 자료로 만든 화면입니다. ${j.product === "eval" ? "구매하시면 원하시는 기관으로 같은 구성의 리포트를 바로 받으십니다." : "구매하시면 원하시는 지역·기관 종류로 같은 구성의 리포트를 받으십니다."}</div>`);
       document.querySelectorAll(".asktip").forEach((x) => x.remove());
       $("#ask").hidden = false;
-      $("#ask").innerHTML = `<h2>보고서 풀이 · AI에게 묻기</h2><p class="muted">리포트를 구매하시면 이 자리에서 보고서 숫자의 뜻과 해석을 AI에게 무료로 물어보실 수 있습니다(보고서 1개당 하루 30번).</p><p><a class="btn" href="/biz">케어온길 비즈에서 신청하기</a></p>`;
-    } else { try { renderAsk(j); } catch (e) { console.log(e); } }
+      $("#ask").innerHTML = j.product === "eval" ? `<h2>우리 기관으로 받아 보기</h2><p class="muted">기관을 검색해 고르시면, 결제 후 바로 같은 구성의 리포트가 발행됩니다 (33,000원).</p><p><a class="btn" href="/biz/eval">평가 진단 신청하기</a></p>` : `<h2>보고서 풀이 · AI에게 묻기</h2><p class="muted">리포트를 구매하시면 이 자리에서 보고서 숫자의 뜻과 해석을 AI에게 무료로 물어보실 수 있습니다(보고서 1개당 하루 30번).</p><p><a class="btn" href="${j.product === "eval" ? "/biz/eval" : "/biz"}">케어온길 비즈에서 신청하기</a></p>`;
+    } else if (j.product !== "eval") { try { renderAsk(j); } catch (e) { console.log(e); } }
   } catch (e) { $("#msg").innerHTML = `${esc(e.message)}${t ? `<br><a href="/order?t=${encodeURIComponent(t)}">신청 확인 페이지로</a>` : ""}`; }
 })();
 </script>

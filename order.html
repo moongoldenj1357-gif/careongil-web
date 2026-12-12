@@ -70,7 +70,7 @@ async function load() {
   const st = o.status, done = st === "done";
   let h = `<div class="card"><h1>${esc(o.product_nm)} 신청 확인</h1>
     <div class="row"><span>신청번호</span><b>${esc(o.no)}</b></div>
-    <div class="row"><span>지역 · 종류</span><span>${esc(o.region_nm)} · ${esc(o.kind_nm)}</span></div>
+    <div class="row"><span>${o.product === "eval" ? "기관" : "지역 · 종류"}</span><span>${esc(o.region_nm)} · ${esc(o.kind_nm)}</span></div>
     <div class="row"><span>신청자</span><span>${esc(o.name)}</span></div>
     <div class="row"><span>신청일</span><span>${new Date(o.created_at).toLocaleString("ko-KR")}</span></div>
     <div class="steps"><div class="on">① 신청 접수</div><div class="${st === "requested" || st === "paid" ? "on" : ""}">② 결제 확인</div><div class="${done ? "on" : ""}">③ 발행 완료</div></div>`;
