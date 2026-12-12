@@ -62,14 +62,18 @@ export default async function handler(req, res) {
     const product = String(b.product || "");
     if (!PRODUCTS[product]) return res.status(400).json({ 오류: "상품을 골라 주세요" });
     let sido = String(b.sido || ""), sgg = String(b.sgg || ""), kind = String(b.kind || ""), evalInst = null;
-    if (product === "eval") {
+    if (product === "eval" || product === "evalpro") {
       // 평가 진단: 기관 1곳 (영역별 점수가 있는 평가 결과가 있어야 함)
       const m = String(b.inst || "").trim().toUpperCase().match(/^(\d{5,15}):([A-Z]\d{2})$/);
       if (!m) return res.status(400).json({ 오류: "진단받을 기관을 골라 주세요" });
       const [r] = await sb(`ltc_insts?select=sym,pttn,name,kind,sido_cd,sgg_cd&sym=eq.${m[1]}&pttn=eq.${m[2]}&limit=1`);
       if (!r) return res.status(400).json({ 오류: "기관을 찾지 못했습니다" });
-      const ev = await sb(`ltc_evals?select=areas&sym=eq.${r.sym}&kind=eq.${r.kind}&areas=not.is.null&limit=1`);
-      if (!ev.length) return res.status(400).json({ 오류: "이 기관은 영역별 점수가 있는 평가 결과가 없어 진단할 수 없습니다" });
+      if (product === "eval") {
+        const ev = await sb(`ltc_evals?select=areas&sym=eq.${r.sym}&kind=eq.${r.kind}&areas=not.is.null&limit=1`);
+        if (!ev.length) return res.status(400).json({ 오류: "이 기관은 영역별 점수가 있는 평가 결과가 없어 기본판을 만들 수 없습니다. 실전판은 신청하실 수 있습니다" });
+      } else if (!["home", "daycare", "short", "visit_care", "visit_bath", "visit_nurse", "tool"].includes(r.kind)) {
+        return res.status(400).json({ 오류: "이 급여 종류는 실전판 지표 자료가 아직 없습니다" });
+      }
       sido = r.sido_cd; sgg = r.sgg_cd; kind = r.kind; evalInst = { sym: r.sym, pttn: r.pttn, name: r.name };
     } else {
       if (!/^\d{2}$/.test(sido) || !/^\d{3}$/.test(sgg)) return res.status(400).json({ 오류: "시·군·구까지 골라 주세요" });

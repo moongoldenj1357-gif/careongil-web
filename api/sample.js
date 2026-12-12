@@ -8,10 +8,10 @@ const SAMPLE = { sido_cd: "41", sgg_cd: "285", kind: "home" };
 const EVAL_SAMPLE = { inst: { sym: "11147000473", kind: "home" }, mask: "양천구 ○○요양원 (견본·이름 가림)" };
 export default async function handler(req, res) {
   const q = req.query?.p;
-  const p = q === "detail" ? "detail" : q === "eval" ? "eval" : "basic";
+  const p = ["detail", "eval", "evalpro"].includes(q) ? q : "basic";
   try {
-    const R = p === "eval"
-      ? await buildReport({ no: "견본", product: "eval", inputs: { inst: EVAL_SAMPLE.inst }, mask: EVAL_SAMPLE.mask })
+    const R = p === "eval" || p === "evalpro"
+      ? await buildReport({ no: "견본", product: p, inputs: { inst: EVAL_SAMPLE.inst }, mask: EVAL_SAMPLE.mask })
       : await buildReport({ no: "견본", product: p, ...SAMPLE, inputs: {} });
     res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
     return res.status(200).json({ ...R, sample: true });
