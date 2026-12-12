@@ -1,4 +1,4 @@
-// 평가 진단 리포트 그리기 (report.html에서 product === "eval"일 때)
+// 평가 진단 리포트 그리기 (report.html에서 product === "eval" 또는 "evalpro"일 때. 실전판 절은 evalpro.js)
 //  report.html의 $, esc, n, MK, LOGO, kpi, table 을 그대로 씀
 function evalChart(R) {
   const A = R.areas, W = 800, H = 300, top = 50, base = 250, lo = 50; // 50~100점 구간
@@ -28,9 +28,9 @@ function renderEval(R) {
   const df = (v, b) => (v == null || b == null ? "–" : `<span class="${v - b < 0 ? "neg" : "pos"}">${v - b < 0 ? "−" : "+"}${Math.abs(v - b).toFixed(1)}</span>`);
   const weak = A.find((a) => a.k === R.weak);
   const place = `${I.sido_nm} ${I.sgg_nm}`.trim();
-  document.title = `평가 진단 리포트 — ${I.name} | 케어온길`;
+  document.title = `${R.product_nm || "평가 진단 리포트"} — ${I.name} | 케어온길`;
 
-  let h = `<p class="brand">${LOGO}<span><b>케어온길 비즈</b> · 평가 진단 리포트</span><span class="tag">신청번호 ${esc(R.no)}</span></p>
+  let h = `<p class="brand">${LOGO}<span><b>케어온길 비즈</b> · ${esc(R.product_nm || "평가 진단 리포트")}</span><span class="tag">신청번호 ${esc(R.no)}</span></p>
     <h1>${esc(I.name)}</h1>
     <p class="meta">${esc(place)} · ${esc(I.kind_nm)}${M.size ? ` · ${esc(M.size)}` : ""} · ${esc(M.round)} (${esc(M.eval_date)}) 기준 · 발행 ${new Date(R.made_at).toLocaleDateString("ko-KR")}</p>`;
 
@@ -66,46 +66,54 @@ function renderEval(R) {
     if (R.next) h += `<p class="small muted">이 계산은 직전 평가(옛 기준)의 영역으로 한 것입니다. 다음 평가는 새 기준이라 영역이 다르지만, 모자란 점수의 크기와 약한 분야를 가늠하는 데 참고하실 수 있습니다.</p>`;
   }
 
-  // ③ 점검표
-  h += `<h2 class="h2m"><span>③ 지표 점검표</span>${MK()}</h2>`;
-  if (R.check) {
-    const order = [...A].sort((a, b) => (a.k === R.weak ? -1 : b.k === R.weak ? 1 : b.lost - a.lost));
-    h += `<p class="small muted">「장기요양기관 평가방법 등에 관한 고시」 별표1의 지표입니다. 놓친 점수가 큰 영역부터 실었습니다. 놓친 지표를 기관 안에서 표시해 보세요. 세부 평가기준은 공단 평가매뉴얼을 따릅니다.</p>`;
-    order.forEach((a, i) => {
-      const L = R.check[a.k] || []; if (!L.length) return;
-      const big = [...L].sort((x, y) => y[2] - x[2]).slice(0, 2).map((x) => x[1]);
-      const body = `<ul style="list-style:none;padding:0;margin:6px 0">${L.map(([no, nm, pt]) => `<li style="display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)"><span style="flex:0 0 16px;height:16px;border:2px solid var(--grey);border-radius:4px;margin-top:4px"></span><span>${esc(no)}. ${esc(nm)}</span><span style="margin-left:auto;white-space:nowrap" class="${pt >= 3 ? "" : "muted"}">${pt >= 3 ? `<b style="color:#c8762f">${pt}점</b>` : `${pt}점`}</span></li>`).join("")}</ul><p class="small">먼저 볼 지표: 배점이 큰 <b>${big.map(esc).join("·")}</b></p>`;
-      h += i === 0 ? `<h3>${esc(a.k)} — 우리 ${f1(a.v)}점 · 놓친 점수 약 ${f1(a.lost)}점</h3>${body}` : `<details><summary><b>${esc(a.k)}</b> — 우리 ${f1(a.v)}점 · 놓친 점수 약 ${f1(a.lost)}점</summary>${body}</details>`;
-    });
-  } else if (R.next && !R.next.pending) {
-    // 재가: 다음 평가(2026년 새 기준) 지표
-    const all = R.next.areas.flatMap((a) => a.items.map(([no, nm, pt, nw]) => ({ a: a.k, no, nm, pt, nw })));
-    const top = [...all].sort((x, y) => y.pt - x.pt || +x.no - +y.no).slice(0, 6), fresh = all.filter((x) => x.nw);
-    h += `<div class="note"><b>다음 평가는 기준이 바뀝니다.</b> 재가급여 평가는 ${R.next.year}년부터 영역이 5개에서 ${R.next.areas.length}개로, 지표가 크게 줄고 새 지표가 생겼습니다. 위 ①·②의 비교는 <b>직전 평가(옛 기준)</b> 점수로 한 것이고, 다음 평가는 아래 <b>새 기준</b>으로 받습니다.</div>`;
-    h += `<p class="small muted">공단 「${R.next.year}년 장기요양기관 재가급여 평가매뉴얼」(${esc(I.kind_nm)})의 지표와 배점입니다. 세부 평가기준은 매뉴얼 원문을 따릅니다.</p>`;
-    h += `<h3>먼저 챙길 지표</h3><ul class="small"><li><b>배점이 큰 지표:</b> ${top.map((x) => `${esc(x.nm)} ${x.pt}점`).join(" · ")}</li>${fresh.length ? `<li><b>새로 생긴 지표(★):</b> ${fresh.map((x) => `${esc(x.nm)} ${x.pt}점`).join(" · ")} — 이전 평가에 없던 지표라 준비가 덜 된 기관이 많습니다.</li>` : ""}</ul>`;
-    R.next.areas.forEach((a, i) => {
-      const body = `<ul style="list-style:none;padding:0;margin:6px 0">${a.items.map(([no, nm, pt, nw]) => `<li style="display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)"><span style="flex:0 0 16px;height:16px;border:2px solid var(--grey);border-radius:4px;margin-top:4px"></span><span>${esc(no)}. ${esc(nm)}${nw ? ' <b style="color:#c8762f">★신설</b>' : ""}</span><span style="margin-left:auto;white-space:nowrap" class="${pt >= 5 ? "" : "muted"}">${pt >= 5 ? `<b style="color:#c8762f">${pt}점</b>` : `${pt}점`}</span></li>`).join("")}</ul>`;
-      h += i === 0 ? `<details open><summary><b>${esc(a.k)}</b> — 배점 ${a.pts}점 · 지표 ${a.items.length}개</summary>${body}</details>` : `<details><summary><b>${esc(a.k)}</b> — 배점 ${a.pts}점 · 지표 ${a.items.length}개</summary>${body}</details>`;
-    });
+  // ③ 실전판: 자가진단·지표별 가이드·연간 달력 / 기본판: 지표 점검표
+  const NO = "①②③④⑤⑥⑦⑧⑨⑩";
+  let sn = 3; // 다음 절 번호(0부터)
+  if (R.guide && window.evalProSections) {
+    const pro = window.evalProSections(R, 2); h += pro.html; sn = pro.next;
   } else {
-    h += `<p>이 급여 종류의 지표별 점검표는 준비 중입니다. ${R.next ? "재가급여 평가는 2026년부터 영역과 지표가 바뀌었으니, " : ""}약한 영역(<b>${esc(R.weak || "")}</b>)의 지표는 공단 「장기요양기관 평가매뉴얼」에서 확인하실 수 있습니다.</p>`;
+  // ③ 점검표
+    h += `<h2 class="h2m"><span>③ 지표 점검표</span>${MK()}</h2>`;
+    if (R.check) {
+      const order = [...A].sort((a, b) => (a.k === R.weak ? -1 : b.k === R.weak ? 1 : b.lost - a.lost));
+      h += `<p class="small muted">「장기요양기관 평가방법 등에 관한 고시」 별표1의 지표입니다. 놓친 점수가 큰 영역부터 실었습니다. 놓친 지표를 기관 안에서 표시해 보세요. 세부 평가기준은 공단 평가매뉴얼을 따릅니다.</p>`;
+      order.forEach((a, i) => {
+        const L = R.check[a.k] || []; if (!L.length) return;
+        const big = [...L].sort((x, y) => y[2] - x[2]).slice(0, 2).map((x) => x[1]);
+        const body = `<ul style="list-style:none;padding:0;margin:6px 0">${L.map(([no, nm, pt]) => `<li style="display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)"><span style="flex:0 0 16px;height:16px;border:2px solid var(--grey);border-radius:4px;margin-top:4px"></span><span>${esc(no)}. ${esc(nm)}</span><span style="margin-left:auto;white-space:nowrap" class="${pt >= 3 ? "" : "muted"}">${pt >= 3 ? `<b style="color:#c8762f">${pt}점</b>` : `${pt}점`}</span></li>`).join("")}</ul><p class="small">먼저 볼 지표: 배점이 큰 <b>${big.map(esc).join("·")}</b></p>`;
+        h += i === 0 ? `<h3>${esc(a.k)} — 우리 ${f1(a.v)}점 · 놓친 점수 약 ${f1(a.lost)}점</h3>${body}` : `<details><summary><b>${esc(a.k)}</b> — 우리 ${f1(a.v)}점 · 놓친 점수 약 ${f1(a.lost)}점</summary>${body}</details>`;
+      });
+    } else if (R.next && !R.next.pending) {
+      // 재가: 다음 평가(2026년 새 기준) 지표
+      const all = R.next.areas.flatMap((a) => a.items.map(([no, nm, pt, nw]) => ({ a: a.k, no, nm, pt, nw })));
+      const top = [...all].sort((x, y) => y.pt - x.pt || +x.no - +y.no).slice(0, 6), fresh = all.filter((x) => x.nw);
+      h += `<div class="note"><b>다음 평가는 기준이 바뀝니다.</b> 재가급여 평가는 ${R.next.year}년부터 영역이 5개에서 ${R.next.areas.length}개로, 지표가 크게 줄고 새 지표가 생겼습니다. 위 ①·②의 비교는 <b>직전 평가(옛 기준)</b> 점수로 한 것이고, 다음 평가는 아래 <b>새 기준</b>으로 받습니다.</div>`;
+      h += `<p class="small muted">공단 「${R.next.year}년 장기요양기관 재가급여 평가매뉴얼」(${esc(I.kind_nm)})의 지표와 배점입니다. 세부 평가기준은 매뉴얼 원문을 따릅니다.</p>`;
+      h += `<h3>먼저 챙길 지표</h3><ul class="small"><li><b>배점이 큰 지표:</b> ${top.map((x) => `${esc(x.nm)} ${x.pt}점`).join(" · ")}</li>${fresh.length ? `<li><b>새로 생긴 지표(★):</b> ${fresh.map((x) => `${esc(x.nm)} ${x.pt}점`).join(" · ")} — 이전 평가에 없던 지표라 준비가 덜 된 기관이 많습니다.</li>` : ""}</ul>`;
+      R.next.areas.forEach((a, i) => {
+        const body = `<ul style="list-style:none;padding:0;margin:6px 0">${a.items.map(([no, nm, pt, nw]) => `<li style="display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)"><span style="flex:0 0 16px;height:16px;border:2px solid var(--grey);border-radius:4px;margin-top:4px"></span><span>${esc(no)}. ${esc(nm)}${nw ? ' <b style="color:#c8762f">★신설</b>' : ""}</span><span style="margin-left:auto;white-space:nowrap" class="${pt >= 5 ? "" : "muted"}">${pt >= 5 ? `<b style="color:#c8762f">${pt}점</b>` : `${pt}점`}</span></li>`).join("")}</ul>`;
+        h += i === 0 ? `<details open><summary><b>${esc(a.k)}</b> — 배점 ${a.pts}점 · 지표 ${a.items.length}개</summary>${body}</details>` : `<details><summary><b>${esc(a.k)}</b> — 배점 ${a.pts}점 · 지표 ${a.items.length}개</summary>${body}</details>`;
+      });
+    } else {
+      h += `<p>이 급여 종류의 지표별 점검표는 준비 중입니다. ${R.next ? "재가급여 평가는 2026년부터 영역과 지표가 바뀌었으니, " : ""}약한 영역(<b>${esc(R.weak || "")}</b>)의 지표는 공단 「장기요양기관 평가매뉴얼」에서 확인하실 수 있습니다.</p>`;
+    }
   }
 
   // ④ 평가 이력
   if (R.hist?.length) {
-    h += `<h2 class="h2m"><span>④ 우리 기관 평가 이력</span>${MK()}</h2>`;
+    h += `<h2 class="h2m"><span>${NO[sn++]} 우리 기관 평가 이력</span>${MK()}</h2>`;
     h += table(["회차", "평가일", "등급", "총점"], R.hist.map((e) => `<tr><td>${esc(e.round)}</td><td>${esc(e.eval_date)}</td><td>${esc(e.grade || "–")}</td><td>${f1(e.score)}</td></tr>`));
     if (R.hist.length > 1) h += `<p class="small muted">평가 회차마다 영역 구성과 기준이 바뀌어(2025년 시설급여부터 5개 → 4개 영역) 점수를 그대로 비교하기는 어렵습니다. 등급 흐름을 참고로 보세요. 직전보다 등급이 크게 오른 기관에는 품질개선 가산금이 있습니다.</p>`;
   }
 
   // ⑤ 비교 대상·자료
   const g = R.grades, gt = Object.values(g).reduce((s, x) => s + x, 0);
-  h += `<h2 class="h2m"><span>${R.hist?.length ? "⑤" : "④"} 비교 대상과 자료 안내</span>${MK()}</h2><ul class="small">
+  h += `<h2 class="h2m"><span>${NO[sn++]} 비교 대상과 자료 안내</span>${MK()}</h2><ul class="small">
     <li><b>비교 대상:</b> ${esc(R.peerRound)}를 받은 전국 ${esc(I.kind_nm)} 중 ${esc(R.peerNm)} ${n(gt)}곳입니다(우리 기관 제외). 등급 분포는 A ${n(g.A)} · B ${n(g.B)} · C ${n(g.C)} · D ${n(g.D)} · E ${n(g.E)}곳입니다.</li>
     <li><b>배점:</b> ${R.pts === "고시" ? "「장기요양기관 평가방법 등에 관한 고시」 별표1의 영역 배점입니다." : R.pts === "추정" ? "이 급여 종류는 공개된 영역 점수와 총점으로 케어온길이 추정한 값입니다. 실제 배점과 조금 다를 수 있습니다." : "영역 배점을 같게 가정했습니다."}</li>
     <li><b>자료:</b> 국민건강보험공단 「장기요양기관 평가 결과」(공공데이터포털). 영역 점수는 100점 만점으로 환산된 값이며, 총점에는 가점 등이 더해질 수 있어 영역별 계산과 조금 다를 수 있습니다.</li>
     <li>등급은 절대평가(A 90점 · B 80점 · C 70점 · D 60점 이상)이며, 행정처분이나 부당청구가 있으면 점수와 관계없이 낮아질 수 있습니다. 이 리포트는 공개 자료로 만든 참고용으로, 공단의 평가나 컨설팅을 대신하지 않습니다.</li></ul>`;
 
   $("#doc").innerHTML = h; $("#doc").hidden = false; $("#msg").hidden = true;
+  if (R.guide && window.evalProInit) window.evalProInit(R);
 }

@@ -53,6 +53,7 @@ tr.me td{background:#fff7e0;font-weight:700}
 .yb i.ac{background:var(--main)}
 .tag{display:inline-block;background:var(--warm);color:#fff;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700;margin-left:6px;vertical-align:middle}
 #msg{padding:60px 0;text-align:center}
+details.evg{border-bottom:1px solid var(--line);padding:8px 0}details.evg summary{cursor:pointer}details.evg table{margin:6px 0}.sprow select{font:inherit;font-size:.82rem;border:1px solid var(--line);border-radius:6px;padding:2px}
 .samplebar{background:#c8762f;color:#fff;border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:.9rem;font-weight:600}
 @media print{.samplebar{background:none;color:#c8762f;border:2px solid #c8762f}.doc.is-sample::before{content:"견본";position:fixed;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-25deg);font-size:140px;font-weight:800;color:rgba(200,118,47,.10);z-index:0;pointer-events:none}}
 .ask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px;margin:0 0 40px}
@@ -88,6 +89,7 @@ tr.me td{background:#fff7e0;font-weight:700}
 <div class="wrap"><div id="msg">보고서를 불러오는 중입니다…</div><article class="doc" id="doc" hidden></article>
 <section class="ask noprint" id="ask" hidden></section></div>
 <script src="/evalview.js"></script>
+<script src="/evalpro.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const LOGO = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="40" r="17" fill="#f5a35c"/><path d="M14 52 C 14 72, 30 84, 50 84 C 70 84, 86 72, 86 52" fill="none" stroke="#2f6b4f" stroke-width="12" stroke-linecap="round"/></svg>`;
@@ -428,19 +430,20 @@ const ps = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) -
 const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
 (async () => {
   try {
-    const r = await fetch(sampleP ? "/api/sample?p=" + (["detail", "eval"].includes(sampleP) ? sampleP : "basic") : "/api/order?report=1&t=" + encodeURIComponent(t));
+    const r = await fetch(sampleP ? "/api/sample?p=" + (["detail", "eval", "evalpro"].includes(sampleP) ? sampleP : "basic") : "/api/order?report=1&t=" + encodeURIComponent(t));
     const j = await r.json();
     if (!r.ok) throw new Error(j.오류 || "보고서를 불러오지 못했습니다");
-    if (j.product === "eval") renderEval(j); else render(j);
+    const isEval = j.product === "eval" || j.product === "evalpro";
+    if (j.product === "evalpro") renderEvalPro(j); else if (isEval) renderEval(j); else render(j);
     if (j.sample) {
       // 견본 표시: 맨 위 띠 + 인쇄 시 '견본' 워터마크. AI 질문 칸 대신 안내만
       document.title = `[${j.product_nm} 견본] ` + document.title;
       $("#doc").classList.add("is-sample");
-      $("#doc").insertAdjacentHTML("afterbegin", `<div class="samplebar">견본 · ${esc(j.product_nm)} — 실제 리포트와 똑같은 방식으로, 발행일 기준 최신 공단 자료로 만든 화면입니다. ${j.product === "eval" ? "구매하시면 원하시는 기관으로 같은 구성의 리포트를 바로 받으십니다." : "구매하시면 원하시는 지역·기관 종류로 같은 구성의 리포트를 받으십니다."}</div>`);
+      $("#doc").insertAdjacentHTML("afterbegin", `<div class="samplebar">견본 · ${esc(j.product_nm)} — 실제 리포트와 똑같은 방식으로, 발행일 기준 최신 공단 자료로 만든 화면입니다. ${isEval ? "구매하시면 원하시는 기관으로 같은 구성의 리포트를 바로 받으십니다." : "구매하시면 원하시는 지역·기관 종류로 같은 구성의 리포트를 받으십니다."}</div>`);
       document.querySelectorAll(".asktip").forEach((x) => x.remove());
       $("#ask").hidden = false;
-      $("#ask").innerHTML = j.product === "eval" ? `<h2>우리 기관으로 받아 보기</h2><p class="muted">기관을 검색해 고르시면, 결제 후 바로 같은 구성의 리포트가 발행됩니다 (33,000원).</p><p><a class="btn" href="/biz/eval">평가 진단 신청하기</a></p>` : `<h2>보고서 풀이 · AI에게 묻기</h2><p class="muted">리포트를 구매하시면 이 자리에서 보고서 숫자의 뜻과 해석을 AI에게 무료로 물어보실 수 있습니다(보고서 1개당 하루 30번).</p><p><a class="btn" href="${j.product === "eval" ? "/biz/eval" : "/biz"}">케어온길 비즈에서 신청하기</a></p>`;
-    } else if (j.product !== "eval") { try { renderAsk(j); } catch (e) { console.log(e); } }
+      $("#ask").innerHTML = isEval ? `<h2>우리 기관으로 받아 보기</h2><p class="muted">기관을 검색해 고르시면, 결제 후 바로 같은 구성의 리포트가 발행됩니다 (${j.product === "evalpro" ? "실전판 33,000원" : "기본 33,000원"}).</p><p><a class="btn" href="/biz/eval">평가 진단 신청하기</a></p>` : `<h2>보고서 풀이 · AI에게 묻기</h2><p class="muted">리포트를 구매하시면 이 자리에서 보고서 숫자의 뜻과 해석을 AI에게 무료로 물어보실 수 있습니다(보고서 1개당 하루 30번).</p><p><a class="btn" href="${j.product === "eval" ? "/biz/eval" : "/biz"}">케어온길 비즈에서 신청하기</a></p>`;
+    } else if (!isEval) { try { renderAsk(j); } catch (e) { console.log(e); } }
     if (!j.sample) { let k = 0; const rate = () => (window.cogRate ? window.cogRate($("#doc")) : k++ < 20 && setTimeout(rate, 300)); rate(); } // 보고서 만족도 (askbox.js)
   } catch (e) { $("#msg").innerHTML = `${esc(e.message)}${t ? `<br><a href="/order?t=${encodeURIComponent(t)}">신청 확인 페이지로</a>` : ""}`; }
 })();

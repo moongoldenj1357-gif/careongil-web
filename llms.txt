@@ -19,7 +19,7 @@
 
 - [케어온길 비즈](https://www.careongil.kr/biz): 지역별 장기요양기관 수요·공급 무료 요약(이용률, 신규 기관, 80세 이상 인구 대비 정원 등)과 유료 지역 분석 리포트(33,000원 / 55,000원 / 99,000원, 정찰제).
 - [복지용구사업소 지역 분석](https://www.careongil.kr/biz/tool): 시도·시군구별 복지용구사업소 수와 고령 인구 비교, 2~3개 지역 비교(https://www.careongil.kr/biz/tool/compare).
-- [평가 진단 리포트](https://www.careongil.kr/biz/eval): 운영 중인 장기요양기관의 공단 평가 영역별 점수를 같은 규모 전국·시도·시군구 기관과 비교하고, 다음 등급까지 필요한 점수를 계산하는 유료 리포트(33,000원). 견본: https://www.careongil.kr/report?sample=eval
+- [평가 진단 리포트](https://www.careongil.kr/biz/eval): 운영 중인 장기요양기관의 공단 평가 영역별 점수를 같은 규모 전국·시도·시군구 기관과 비교하고, 다음 등급까지 필요한 점수를 계산하는 기본판(33,000원)과, 공단 평가매뉴얼의 지표별 기준·배점·필수사항·불인정 사례와 자가진단 점수 계산기·연간 준비 달력을 담은 실전판(33,000원, 신규 기관도 가능). 견본: https://www.careongil.kr/report?sample=eval , https://www.careongil.kr/report?sample=evalpro
 
 ## 자주 쓰는 기준 (2026년)
 
