@@ -63,6 +63,7 @@ function renderEval(R) {
     h += `<p>${G.type === "grade" ? `${esc(G.label)}은 <b>총점 ${G.cut}점 이상</b>입니다(절대평가).` : `같은 비교 대상의 <b>상위 20% 점수는 ${f1(G.cut)}점</b>입니다. 공단은 급여 종류별 상위 20% 안의 최우수기관에 가산금을 줍니다.`} 모자란 <b>${f1(G.gap)}점</b>을 한 영역에서만 채운다면 영역별로 이만큼 필요합니다.</p>`;
     h += table(["영역", "필요한 상승 (100점 환산)", "배점 기준", "올릴 여유", "판단"], G.each.map((e) => { const a = A.find((x) => x.k === e.k); return `<tr class="${e.k === G.best ? "me" : ""}"><td>${esc(e.k)}</td><td>+${f1(e.need)}</td><td>약 ${f1(G.gap)}점 / ${fp(a.pts)}점</td><td>${f1(e.room)}</td><td class="l">${e.k === G.best ? "<b>가장 현실적</b>" : e.ok ? (e.room - e.need < 3 ? "가능하나 여유 적음" : "가능") : "혼자로는 부족"}</td></tr>`; }));
     h += `<p class="small muted">'필요한 상승'은 그 영역 점수(100점 환산)를 얼마나 올려야 하는지, '배점 기준'은 그 영역 배점 중 몇 점을 더 얻어야 하는지입니다. 실제로는 여러 영역을 조금씩 함께 올리는 것이 보통입니다.</p>`;
+    if (R.next) h += `<p class="small muted">이 계산은 직전 평가(옛 기준)의 영역으로 한 것입니다. 다음 평가는 새 기준이라 영역이 다르지만, 모자란 점수의 크기와 약한 분야를 가늠하는 데 참고하실 수 있습니다.</p>`;
   }
 
   // ③ 점검표
@@ -76,8 +77,19 @@ function renderEval(R) {
       const body = `<ul style="list-style:none;padding:0;margin:6px 0">${L.map(([no, nm, pt]) => `<li style="display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)"><span style="flex:0 0 16px;height:16px;border:2px solid var(--grey);border-radius:4px;margin-top:4px"></span><span>${esc(no)}. ${esc(nm)}</span><span style="margin-left:auto;white-space:nowrap" class="${pt >= 3 ? "" : "muted"}">${pt >= 3 ? `<b style="color:#c8762f">${pt}점</b>` : `${pt}점`}</span></li>`).join("")}</ul><p class="small">먼저 볼 지표: 배점이 큰 <b>${big.map(esc).join("·")}</b></p>`;
       h += i === 0 ? `<h3>${esc(a.k)} — 우리 ${f1(a.v)}점 · 놓친 점수 약 ${f1(a.lost)}점</h3>${body}` : `<details><summary><b>${esc(a.k)}</b> — 우리 ${f1(a.v)}점 · 놓친 점수 약 ${f1(a.lost)}점</summary>${body}</details>`;
     });
+  } else if (R.next && !R.next.pending) {
+    // 재가: 다음 평가(2026년 새 기준) 지표
+    const all = R.next.areas.flatMap((a) => a.items.map(([no, nm, pt, nw]) => ({ a: a.k, no, nm, pt, nw })));
+    const top = [...all].sort((x, y) => y.pt - x.pt || +x.no - +y.no).slice(0, 6), fresh = all.filter((x) => x.nw);
+    h += `<div class="note"><b>다음 평가는 기준이 바뀝니다.</b> 재가급여 평가는 ${R.next.year}년부터 영역이 5개에서 ${R.next.areas.length}개로, 지표가 크게 줄고 새 지표가 생겼습니다. 위 ①·②의 비교는 <b>직전 평가(옛 기준)</b> 점수로 한 것이고, 다음 평가는 아래 <b>새 기준</b>으로 받습니다.</div>`;
+    h += `<p class="small muted">공단 「${R.next.year}년 장기요양기관 재가급여 평가매뉴얼」(${esc(I.kind_nm)})의 지표와 배점입니다. 세부 평가기준은 매뉴얼 원문을 따릅니다.</p>`;
+    h += `<h3>먼저 챙길 지표</h3><ul class="small"><li><b>배점이 큰 지표:</b> ${top.map((x) => `${esc(x.nm)} ${x.pt}점`).join(" · ")}</li><li><b>새로 생긴 지표(★):</b> ${fresh.map((x) => `${esc(x.nm)} ${x.pt}점`).join(" · ")} — 이전 평가에 없던 지표라 준비가 덜 된 기관이 많습니다.</li></ul>`;
+    R.next.areas.forEach((a, i) => {
+      const body = `<ul style="list-style:none;padding:0;margin:6px 0">${a.items.map(([no, nm, pt, nw]) => `<li style="display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)"><span style="flex:0 0 16px;height:16px;border:2px solid var(--grey);border-radius:4px;margin-top:4px"></span><span>${esc(no)}. ${esc(nm)}${nw ? ' <b style="color:#c8762f">★신설</b>' : ""}</span><span style="margin-left:auto;white-space:nowrap" class="${pt >= 5 ? "" : "muted"}">${pt >= 5 ? `<b style="color:#c8762f">${pt}점</b>` : `${pt}점`}</span></li>`).join("")}</ul>`;
+      h += i === 0 ? `<details open><summary><b>${esc(a.k)}</b> — 배점 ${a.pts}점 · 지표 ${a.items.length}개</summary>${body}</details>` : `<details><summary><b>${esc(a.k)}</b> — 배점 ${a.pts}점 · 지표 ${a.items.length}개</summary>${body}</details>`;
+    });
   } else {
-    h += `<p>이 급여 종류의 지표별 점검표는 준비 중입니다. 약한 영역(<b>${esc(R.weak || "")}</b>)의 지표는 공단 「장기요양기관 평가매뉴얼」에서 확인하실 수 있습니다.</p>`;
+    h += `<p>이 급여 종류의 지표별 점검표는 준비 중입니다. ${R.next ? "재가급여 평가는 2026년부터 영역과 지표가 바뀌었으니, " : ""}약한 영역(<b>${esc(R.weak || "")}</b>)의 지표는 공단 「장기요양기관 평가매뉴얼」에서 확인하실 수 있습니다.</p>`;
   }
 
   // ④ 평가 이력
