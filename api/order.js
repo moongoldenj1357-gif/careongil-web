@@ -6,7 +6,7 @@
 // 환경변수: BANK_INFO (예: "국민은행 000-00-0000 주식회사 벤투런"), LAUNCH_HALF (오픈 기념 반값 인원, 기본 0 = 끔), TOSS_CLIENT_KEY·TOSS_SECRET_KEY (카드·간편결제, lib/toss.js)
 import crypto from "node:crypto";
 import { sb, SB_URL, SB_KEY } from "../lib/db.js";
-import { PRODUCTS, KIND_NM } from "../lib/report.js";
+import { PRODUCTS, KIND_NM, KIND_NM_ALL } from "../lib/report.js";
 import { memo } from "../lib/kakao.js";
 import * as toss from "../lib/toss.js";
 
@@ -20,7 +20,7 @@ const bank = () => (process.env.BANK_INFO || "").trim();
 function pub(o) {
   return {
     no: o.no, product: o.product, product_nm: PRODUCTS[o.product]?.nm, amount: o.amount, status: o.status,
-    region_nm: o.region_nm, kind_nm: KIND_NM[o.kind] || o.kind, created_at: o.created_at, done_at: o.done_at,
+    region_nm: o.region_nm, kind_nm: KIND_NM_ALL[o.kind] || o.kind, inst_nm: o.inputs?.inst?.name || null, created_at: o.created_at, done_at: o.done_at,
     depositor: depositor(o), bank: bank(), name: o.name.slice(0, 1) + "*".repeat(Math.max(1, o.name.length - 1)),
     pay_method: o.pay_method || "bank", paid_at: o.paid_at || null, pay_receipt: o.pay_info?.receipt || null,
     // 카드·간편결제(토스 결제위젯)에 필요한 공개 값
@@ -61,9 +61,20 @@ export default async function handler(req, res) {
     if (b.hp) return res.status(200).json({ ok: true }); // 자동 등록 차단용 숨은 칸
     const product = String(b.product || "");
     if (!PRODUCTS[product]) return res.status(400).json({ 오류: "상품을 골라 주세요" });
-    const sido = String(b.sido || ""), sgg = String(b.sgg || ""), kind = String(b.kind || "");
-    if (!/^\d{2}$/.test(sido) || !/^\d{3}$/.test(sgg)) return res.status(400).json({ 오류: "시·군·구까지 골라 주세요" });
-    if (!KIND_NM[kind]) return res.status(400).json({ 오류: "기관 종류를 골라 주세요" });
+    let sido = String(b.sido || ""), sgg = String(b.sgg || ""), kind = String(b.kind || ""), evalInst = null;
+    if (product === "eval") {
+      // 평가 진단: 기관 1곳 (영역별 점수가 있는 평가 결과가 있어야 함)
+      const m = String(b.inst || "").trim().toUpperCase().match(/^(\d{5,15}):([A-Z]\d{2})$/);
+      if (!m) return res.status(400).json({ 오류: "진단받을 기관을 골라 주세요" });
+      const [r] = await sb(`ltc_insts?select=sym,pttn,name,kind,sido_cd,sgg_cd&sym=eq.${m[1]}&pttn=eq.${m[2]}&limit=1`);
+      if (!r) return res.status(400).json({ 오류: "기관을 찾지 못했습니다" });
+      const ev = await sb(`ltc_evals?select=areas&sym=eq.${r.sym}&kind=eq.${r.kind}&areas=not.is.null&limit=1`);
+      if (!ev.length) return res.status(400).json({ 오류: "이 기관은 영역별 점수가 있는 평가 결과가 없어 진단할 수 없습니다" });
+      sido = r.sido_cd; sgg = r.sgg_cd; kind = r.kind; evalInst = { sym: r.sym, pttn: r.pttn, name: r.name };
+    } else {
+      if (!/^\d{2}$/.test(sido) || !/^\d{3}$/.test(sgg)) return res.status(400).json({ 오류: "시·군·구까지 골라 주세요" });
+      if (!KIND_NM[kind]) return res.status(400).json({ 오류: "기관 종류를 골라 주세요" });
+    }
     const name = clean(b.name, 20), phone = digits(b.phone), email = clean(b.email, 80) || null;
     if (name.length < 2) return res.status(400).json({ 오류: "성함(입금자명)을 적어 주세요" });
     if (!/^01\d{8,9}$/.test(phone)) return res.status(400).json({ 오류: "휴대폰 번호를 확인해 주세요" });
@@ -75,7 +86,7 @@ export default async function handler(req, res) {
     if (!region) return res.status(400).json({ 오류: "지역을 다시 골라 주세요" });
 
     // 맞춤형 조건
-    let inputs = {};
+    let inputs = evalInst ? { inst: evalInst } : {};
     if (product === "custom") {
       const i = b.inputs || {};
       inputs = {
@@ -110,14 +121,14 @@ export default async function handler(req, res) {
     let o;
     for (let k = 0; k < 5 && !o; k++) {
       const row = { no: `${ym}-${String(crypto.randomInt(0, 10000)).padStart(4, "0")}`, token: crypto.randomBytes(24).toString("base64url"), product, amount,
-        sido_cd: sido, sgg_cd: sgg, kind, region_nm: `${region.sido_nm} ${region.sgg_nm}`, inputs, name, phone, email, receipt };
+        sido_cd: sido, sgg_cd: sgg, kind, region_nm: `${region.sido_nm} ${region.sgg_nm}${evalInst ? ` · ${evalInst.name}` : ""}`, inputs, name, phone, email, receipt };
       o = await sb("report_orders", { method: "POST", body: row, prefer: "return=representation" }).then((d) => d[0]).catch((e) => { if (!/duplicate|23505/.test(e.message)) throw e; return null; });
     }
     if (!o) throw new Error("신청번호를 만들지 못했습니다. 다시 시도해 주세요");
 
     // 관리자 카톡 알림 (실패해도 신청은 접수됨)
     await Promise.race([
-      memo(`[케어온길] 새 리포트 신청\n${o.no} · ${PRODUCTS[product].nm}\n${o.region_nm} ${KIND_NM[kind]}\n입금 끝자리 ${o.no.slice(-4)} · ${won(amount)}`),
+      memo(`[케어온길] 새 리포트 신청\n${o.no} · ${PRODUCTS[product].nm}\n${o.region_nm} ${KIND_NM_ALL[kind]}\n입금 끝자리 ${o.no.slice(-4)} · ${won(amount)}`),
       new Promise((r) => setTimeout(r, 4000)),
     ]).catch(() => {});
 

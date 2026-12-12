@@ -12,7 +12,7 @@
 //  GET  /api/admin?code=..&state=..               → (카카오가 돌려보내는 주소) 알림 연결 마무리
 import crypto from "node:crypto";
 import { sb, kvGet, kvSet, SB_URL, SB_KEY } from "../lib/db.js";
-import { buildReport, PRODUCTS, KIND_NM } from "../lib/report.js";
+import { buildReport, PRODUCTS, KIND_NM_ALL as KIND_NM } from "../lib/report.js";
 import * as kakao from "../lib/kakao.js";
 import * as toss from "../lib/toss.js";
 
