@@ -80,6 +80,7 @@ tr.me td{background:#fff7e0;font-weight:700}
   .tbl{overflow:visible}
 }
 </style>
+<script defer src="/askbox.js" data-page="report"></script>
 </head>
 <body>
 <div class="bar noprint"><div class="wrap"><a href="/biz">케어온길 비즈</a><span><a id="back" href="#">신청 확인</a> &nbsp; <button onclick="print()">PDF로 저장 · 인쇄</button></span></div></div>
@@ -440,6 +441,7 @@ const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) -
       $("#ask").hidden = false;
       $("#ask").innerHTML = j.product === "eval" ? `<h2>우리 기관으로 받아 보기</h2><p class="muted">기관을 검색해 고르시면, 결제 후 바로 같은 구성의 리포트가 발행됩니다 (33,000원).</p><p><a class="btn" href="/biz/eval">평가 진단 신청하기</a></p>` : `<h2>보고서 풀이 · AI에게 묻기</h2><p class="muted">리포트를 구매하시면 이 자리에서 보고서 숫자의 뜻과 해석을 AI에게 무료로 물어보실 수 있습니다(보고서 1개당 하루 30번).</p><p><a class="btn" href="${j.product === "eval" ? "/biz/eval" : "/biz"}">케어온길 비즈에서 신청하기</a></p>`;
     } else if (j.product !== "eval") { try { renderAsk(j); } catch (e) { console.log(e); } }
+    if (!j.sample) { let k = 0; const rate = () => (window.cogRate ? window.cogRate($("#doc")) : k++ < 20 && setTimeout(rate, 300)); rate(); } // 보고서 만족도 (askbox.js)
   } catch (e) { $("#msg").innerHTML = `${esc(e.message)}${t ? `<br><a href="/order?t=${encodeURIComponent(t)}">신청 확인 페이지로</a>` : ""}`; }
 })();
 </script>

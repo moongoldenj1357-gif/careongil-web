@@ -126,9 +126,9 @@ function dashCard() {
 function fbCard() {
   if (!Array.isArray(feedback)) return `<div class="card err">의견함을 불러오지 못했습니다: ${esc(feedback.err || "")} (SQL로 표를 만드셨는지 확인해 주세요)</div>`;
   const nw = feedback.filter((f) => f.status !== "done"), list = fbAll ? feedback : nw;
-  return `<div class="card"><b>💬 의견함 ${nw.length ? `· 새 의견 ${nw.length}건` : "· 새 의견 없음"}</b> <span class="kv">AI 상담과 '의견 보내기'로 들어온 의견입니다. 급한 의견은 카톡으로도 보내 드립니다.</span>
+  return `<div class="card"><b>💬 의견함 ${nw.length ? `· 새 의견 ${nw.length}건` : "· 새 의견 없음"}</b> <span class="kv">AI 상담·'의견 보내기'·비즈 문의·보고서 만족도로 들어온 의견입니다. 결제·보고서 문의, 별 2개 이하, 급한 의견은 카톡으로도 보내 드립니다.</span>${(() => { const rs = feedback.filter((f) => f.source === "rate").map((f) => +((f.body.match(/\((\d)\/5\)/) || [])[1])).filter(Boolean); return rs.length ? `<div class="kv" style="margin-top:4px">⭐ 보고서 만족도 평균 <b>${(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1)}</b> / 5 (최근 ${rs.length}건)</div>` : ""; })()}
     <button data-fball="1" style="margin-left:6px">${fbAll ? "새 의견만" : `처리한 것까지 보기 (${feedback.length})`}</button>
-    ${list.map((f) => `<div class="o ${f.status !== "done" ? "new" : ""}"><h3>${f.urgent ? "🚨 " : ""}${esc(f.summary || f.body.slice(0, 40))} <span class="kv">${new Date(f.created_at).toLocaleString("ko-KR")} · ${f.source === "chat" ? "AI 상담" : "의견 보내기"} · ${esc(f.page || "")}</span></h3>
+    ${list.map((f) => `<div class="o ${f.status !== "done" ? "new" : ""}"><h3>${f.urgent ? "🚨 " : ""}${esc(f.summary || f.body.slice(0, 40))} <span class="kv">${new Date(f.created_at).toLocaleString("ko-KR")} · ${({ chat: "AI 상담", form: "의견 보내기", pay: "💳 결제 문의", report: "📄 보고서 문의", biz: "비즈 문의", rate: "⭐ 보고서 만족도" })[f.source] || "의견 보내기"} · ${esc(f.page || "")}</span></h3>
       <div style="white-space:pre-wrap">${esc(f.body)}</div>${f.contact ? `<div class="kv">연락처: ${esc(f.contact)}</div>` : ""}
       <div class="acts">${f.status !== "done" ? `<button class="pri" data-fb="fbDone" data-id="${f.id}">처리 완료</button>` : `<button data-fb="fbUndo" data-id="${f.id}">다시 새 의견으로</button>`}</div></div>`).join("")}</div>`;
 }
