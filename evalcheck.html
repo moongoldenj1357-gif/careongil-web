@@ -249,7 +249,7 @@ async function peek(id, ev) {
     const p = await fetch("/api/search?mode=evalpeek&id=" + encodeURIComponent(id)).then((r) => (r.ok ? r.json() : null));
     if (!p || $("#peek") !== box) return;
     const g = p.guide, rows = [];
-    if (p.me && p.of > 1) rows.push(`<li><b>${esc(p.peerNm)} 전국 ${p.of.toLocaleString()}곳 중 ${p.rank.toLocaleString()}위</b> · 상위 ${f1(p.top)}% <span class="muted">(${esc(p.peerRound)} 기준)</span></li>`,
+    if (p.me && p.of > 1) rows.push(`<li><b>${esc(p.peerNm === "같은 유형" ? (KN[p.kind] || "같은 종류") : p.peerNm)} 전국 ${p.of.toLocaleString()}곳 중 ${p.rank.toLocaleString()}위</b> · 상위 ${f1(p.top)}% <span class="muted">(${esc(p.peerRound)} 기준)</span></li>`,
       `<li>같은 비교 기관 중 <b>A등급은 ${f1(p.gradeA)}%</b>입니다</li>`);
     if (g) {
       const re = p.kind !== "home" && p.me;
