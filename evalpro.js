@@ -18,6 +18,11 @@
     return g.map(([v, t]) => ({ v, t })).concat(g.some(([v]) => v === 0) ? [] : [{ v: 0, t: "미흡" }]);
   }
 
+  function qaBlock(L, G, open) {
+    if (!(L || []).length) return "";
+    return `<div class="qa">${open ? "" : `<p class="small"><b>공단 Q&A</b> <span class="muted">자주 묻는 질문 ${L.length}건</span></p>`}${L.map((q) => `<div class="qai"><p class="small"><b>Q${q.n}.</b> ${esc(q.q)}${q.neg ? ' <span class="tag" style="background:#fbe9e5;color:#b4432f;margin:0">불인정 주의</span>' : ""}</p><ul class="small">${q.a.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")}<p class="small muted">출처: 국민건강보험공단 「${esc(G.qa_src || "")}」</p></div>`;
+  }
+
   window.evalProSections = function (R, num) {
     const G = R.guide; if (!G) return { html: "", next: num };
     const no = (k) => "①②③④⑤⑥⑦⑧⑨⑩"[k];
@@ -35,20 +40,22 @@
 
     // ④ 지표별 점수 따는 법
     h += `<h2 class="h2m"><span>${no(num)} 지표별 점수 따는 법</span>${MK()}</h2>
-      <p class="small muted">공단 「${esc(G.src)}」에서 지표마다 <b>기준별 배점, 해야 하는 주기, 기록에 꼭 들어가야 할 항목(필수사항), 인정되지 않는 경우</b>를 뽑아 정리했습니다. 세부 기준은 매뉴얼 원문이 우선입니다.</p>`;
+      <p class="small muted">공단 「${esc(G.src)}」에서 지표마다 <b>기준별 배점, 해야 하는 주기, 기록에 꼭 들어가야 할 항목(필수사항), 인정되지 않는 경우</b>를 뽑아 정리했습니다.${G.qa_src ? ` 현장에서 자주 묻는 질문은 공단 「${esc(G.qa_src)}」의 답변을 해당 지표 아래에 붙였습니다(<b style="color:#b4432f">불인정 주의</b> 표시는 인정되지 않는 사례가 들어 있는 답변).` : ""} 세부 기준은 매뉴얼과 공단 안내 원문이 우선입니다.</p>`;
     for (const area of G.areas) {
       const L = G.items.filter((x) => x.area === area.k);
       h += `<h3>${esc(area.k)} <span class="muted small">배점 ${area.pts}점 · 지표 ${L.length}개</span></h3>`;
       for (const x of L) {
         const crit = x.crit.map((c) => `<tr><td>${esc(c.c)}</td><td class="l">${c.who ? `<span class="muted small">[${esc(c.who)}]</span> ` : ""}${esc(c.t)}${x.grades && x.grades[c.c] && x.grades[c.c].length > 1 ? `<div class="small muted">${x.grades[c.c].map(([v, t]) => `${fp(v)}점: ${esc(t)}`).join(" · ")}</div>` : ""}</td><td>${c.cy ? `<span class="tag" style="background:#e6f0ea;color:#2f6b4f;margin:0">${esc(c.cy)}</span>` : ""}</td><td>${x.joint ? "" : fp(c.p) + "점"}</td></tr>`).join("");
         const jointNote = x.joint && x.grades ? `<p class="small">이 지표는 기준 ${esc(x.crit.map((c) => c.c).join(""))}을 <b>모두 함께</b> 봅니다: ${(Object.values(x.grades)[0] || []).map(([v, t]) => `${fp(v)}점 ${esc(t)}`).join(" · ")}</p>` : "";
-        h += `<details class="evg"><summary><b>${esc(x.no)}. ${esc(x.nm)}</b> ${x.new ? '<b style="color:#c8762f">★신설</b> ' : ""}<span class="muted small">${fp(x.pts)}점</span></summary>
+        h += `<details class="evg"><summary><b>${esc(x.no)}. ${esc(x.nm)}</b> ${x.new ? '<b style="color:#c8762f">★신설</b> ' : ""}<span class="muted small">${fp(x.pts)}점${(x.qa || []).length ? ` · Q&A ${x.qa.length}` : ""}</span></summary>
           <div class="tbl"><table><tr><th>기준</th><th class="l">해야 할 일</th><th>주기</th><th>점수</th></tr>${crit}</table></div>${jointNote}
           ${(x.must || []).length ? `<p class="small"><b>기록 필수사항</b> · ${x.must.map(esc).join("<br>")}</p>` : ""}
           ${(x.tips || []).length ? `<p class="small"><b>이런 경우 인정되지 않습니다</b></p><ul class="small">${x.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+          ${qaBlock(x.qa, G)}
           ${x.period ? `<p class="small muted">지표적용기간: ${esc(x.period)}${x.na ? ` · ${esc(x.na)}` : ""}</p>` : ""}</details>`;
       }
     }
+    if ((G.qa_common || []).length) h += `<h3>평가 전반 Q&A <span class="muted small">서명·표본·휴직·기한 계산 등 모든 지표에 해당</span></h3><details class="evg"><summary><b>평가 전반에 대한 공단 답변</b> <span class="muted small">Q&A ${G.qa_common.length}</span></summary>${qaBlock(G.qa_common, G, true)}</details>`;
     num++;
 
     // ⑤ 연간 준비 달력
@@ -127,19 +134,19 @@
     const I = R.inst, M = R.me, G = R.guide;
     const place = `${I.sido_nm} ${I.sgg_nm}`.trim();
     document.title = `평가 진단 실전판 — ${I.name} | 케어온길`;
-    const nCrit = G.items.reduce((s, x) => s + x.crit.length, 0), nNew = G.items.filter((x) => x.new).length;
+    const nCrit = G.items.reduce((s, x) => s + x.crit.length, 0), nQA = G.items.reduce((s, x) => s + (x.qa || []).length, 0) + (G.qa_common || []).length, nNew = G.items.filter((x) => x.new).length;
     let h = `<p class="brand">${LOGO}<span><b>케어온길 비즈</b> · 평가 진단 실전판</span><span class="tag">신청번호 ${esc(R.no)}</span></p>
       <h1>${esc(I.name)}</h1>
       <p class="meta">${esc(place)} · ${esc(I.kind_nm)} · ${esc(G.label)} 기준 · 발행 ${new Date(R.made_at).toLocaleDateString("ko-KR")}</p>
       <div class="kpis k4"><div class="kpi"><small>직전 평가</small><b>${M ? esc(M.grade || "–") : "없음"}</b><span>${M ? `${esc(M.round)} · ${(+M.score).toFixed(1)}점` : "아직 평가 전 (신규 기관 등)"}</span></div>
       <div class="kpi"><small>평가 지표</small><b>${G.items.length}개</b><span>영역 ${G.areas.length}개 · 100점</span></div>
-      <div class="kpi"><small>점검할 기준</small><b>${nCrit}개</b><span>기준마다 배점·주기 정리</span></div>
+      <div class="kpi"><small>점검할 기준</small><b>${nCrit}개</b><span>배점·주기 정리${nQA ? ` · 공단 Q&A ${nQA}건` : ""}</span></div>
       <div class="kpi"><small>새로 생긴 지표</small><b>${nNew}개</b><span>★ 표시</span></div></div>
-      <div class="lead"><b>이렇게 쓰세요</b> · ① 계산기에서 우리 기관이 아직 못 갖춘 기준의 체크를 빼면 예상 점수·등급과 <b>가장 효율적인 보완 순서</b>가 나옵니다. ② 보완할 기준은 '지표별 점수 따는 법'에서 필수사항과 감점 사례를 확인합니다. ③ '연간 준비 달력'대로 기록을 쌓아 두면 평가 당일 인정받을 수 있습니다.${M && G.year >= 2026 && I.kind !== "home" ? `<br><span class="small muted">직전 평가(${esc(M.round)})는 예전 기준이고, 이 리포트는 다음 평가에 쓰이는 ${G.year}년 새 기준으로 만들었습니다.</span>` : ""}</div>`;
+      <div class="lead"><b>이렇게 쓰세요</b> · ① 계산기에서 우리 기관이 아직 못 갖춘 기준의 체크를 빼면 예상 점수·등급과 <b>가장 효율적인 보완 순서</b>가 나옵니다. ② 보완할 기준은 '지표별 점수 따는 법'에서 필수사항·감점 사례와 <b>공단 Q&A 답변</b>을 확인합니다. ③ '연간 준비 달력'대로 기록을 쌓아 두면 평가 당일 인정받을 수 있습니다.${M && G.year >= 2026 && I.kind !== "home" ? `<br><span class="small muted">직전 평가(${esc(M.round)})는 예전 기준이고, 이 리포트는 다음 평가에 쓰이는 ${G.year}년 새 기준으로 만들었습니다.</span>` : ""}</div>`;
     const pro = window.evalProSections(R, 0);
     h += pro.html;
     h += `<h2 class="h2m"><span>${"①②③④⑤⑥"[pro.next]} 자료 안내</span>${MK()}</h2><ul class="small">
-      <li><b>자료:</b> 국민건강보험공단 「${esc(G.src)}」의 평가지표·평가기준·채점기준·확인방법을 케어온길이 정리했습니다. 매뉴얼이 바뀌거나 공단 안내(다빈도 Q&A 등)가 나오면 원문이 우선입니다.</li>
+      <li><b>자료:</b> 국민건강보험공단 「${esc(G.src)}」의 평가지표·평가기준·채점기준·확인방법을 케어온길이 정리했습니다. ${G.qa_src ? ` 지표별 Q&A는 공단 「${esc(G.qa_src)}」에서 옮겼습니다(코로나19 한시 적용 등 지난 내용은 뺐습니다).` : ""} 매뉴얼이 바뀌거나 공단의 새 안내가 나오면 원문이 우선입니다.</li>
       <li>등급은 절대평가(A 90점 · B 80점 · C 70점 · D 60점 이상)이며, 행정처분이나 부당청구가 있으면 점수와 관계없이 낮아질 수 있습니다.</li>
       <li>이 리포트는 공개 자료로 만든 준비 도구로, 공단의 평가나 컨설팅을 대신하지 않고 등급 상승을 보장하지 않습니다.</li></ul>`;
     $("#doc").innerHTML = h; $("#doc").hidden = false; $("#msg").hidden = true;
