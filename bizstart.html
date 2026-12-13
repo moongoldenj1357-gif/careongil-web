@@ -124,7 +124,7 @@ ul.inc{margin:8px 0 0;padding-left:20px}ul.inc li{margin:4px 0}
   <section class="panel">
     <h2>장기요양기관 지정 준비 <span class="muted" style="font-weight:400;font-size:.9rem">무료 · 로그인 없이</span></h2>
     <p class="muted" style="margin:0">요양원·공동생활가정·주야간보호·단기보호·방문요양·방문목욕·방문간호·복지용구를 처음 여시려는 분께, 지정을 받기까지 필요한 것을 <b>법령 원문 그대로</b> 순서대로 정리했습니다. 체크한 내용은 이 기기에만 저장됩니다.</p>
-    <div class="toc noprint"><a href="#flow">전체 순서</a><a href="#ban">결격사유</a><a href="#place">장소 정하기</a><a href="#calc">기준 계산기</a><a href="#docs">서류 체크리스트</a><a href="#review">심사에서 보는 것</a><a href="#after">지정 후 첫 1년</a></div>
+    <div class="toc noprint"><a href="#flow">전체 순서</a><a href="#ban">결격사유</a><a href="#place">장소 정하기</a><a href="#calc">기준 계산기</a><a href="#docs">서류 체크리스트</a><a href="#write">사업계획서·운영규정 점검</a><a href="#review">심사에서 보는 것</a><a href="#after">지정 후 첫 1년</a></div>
   </section>
 
   <section class="panel" id="flow">
@@ -238,7 +238,25 @@ ul.inc{margin:8px 0 0;padding-left:20px}ul.inc li{margin:4px 0}
     </div>
     <div id="docList"></div>
     <p class="law">노인복지법 시행규칙 제20조(노인의료복지시설 설치신고)·제28조(재가노인복지시설 설치신고), 노인장기요양보험법 시행규칙 제23조(지정신청)</p>
-    <div class="note"><b>사업계획서와 운영규정</b>은 지정 심사의 핵심 자료입니다. 운영규정에 들어갈 내용은 노인복지법 시행규칙 별표 5(요양원·공동생활가정)와 별표 10(재가)에 정해져 있고, 사업계획서에는 요양원은 <b>제공 서비스 내용과 의료기관 연계</b>, 재가는 <b>사업 대상과 서비스 내용</b>이 들어가야 합니다.</div>
+    <div class="note"><b>사업계획서와 운영규정</b>은 지정 심사의 핵심 자료입니다. 운영규정에 들어갈 내용은 노인복지법 시행규칙 별표 5(요양원·공동생활가정)와 별표 10(재가)에 정해져 있고, 사업계획서에는 요양원은 <b>제공 서비스 내용과 의료기관 연계</b>, 재가는 <b>사업 대상과 서비스 내용</b>이 들어가야 합니다. 항목별로 점검하려면 <a href="#write">셀프 점검표</a>를 이용하세요.</div>
+  </section>
+
+  <section class="panel" id="write">
+    <h2>📝 사업계획서 · 운영규정 · 급여제공지침 셀프 점검표</h2>
+    <p class="muted" style="margin:0">지정 심사와 <b>첫 공단 평가</b>에서 똑같이 보는 서류입니다. 법령(노인복지법 시행규칙 별표 5·10)과 공단 평가매뉴얼이 <b>"꼭 들어가야 한다"</b>고 정한 항목을 모았습니다. 직접 쓰신 초안을 옆에 두고 하나씩 체크해 보세요. 체크한 내용은 이 기기에만 저장됩니다.</p>
+    <div class="pick noprint" style="margin-top:10px" id="wKind">
+      <label><input type="radio" name="wk" value="home" checked> 요양원·공동생활가정</label>
+      <label><input type="radio" name="wk" value="day"> 주야간보호·단기보호</label>
+      <label><input type="radio" name="wk" value="visit"> 방문요양·목욕·간호</label>
+      <label><input type="radio" name="wk" value="tool"> 복지용구</label>
+    </div>
+    <div class="pick noprint" style="margin-top:8px" id="wTab">
+      <label><input type="radio" name="wt" value="rule" checked> ① 운영규정</label>
+      <label><input type="radio" name="wt" value="guide"> ② 급여제공지침</label>
+      <label><input type="radio" name="wt" value="plan"> ③ 사업계획서</label>
+    </div>
+    <div id="wOut"></div>
+    <p class="muted" style="font-size:.82rem;margin:12px 0 0">근거: 노인복지법 시행규칙 별표 5(노인의료복지시설 운영기준)·별표 10(재가노인복지시설 운영기준), 국민건강보험공단 2025년 시설급여·2026년 재가급여 평가매뉴얼. 케어온길은 서류를 대신 쓰거나 검토하지 않으며, 이 표는 직접 점검하시도록 돕는 참고 자료입니다.</p>
   </section>
 
   <section class="panel" id="review">
@@ -503,6 +521,106 @@ function ownCheck() {
 }
 document.querySelectorAll("#ownChk input").forEach((el) => el.addEventListener("change", ownCheck));
 ownCheck();
+
+// ── 사업계획서·운영규정·지침 셀프 점검표 ──
+const L5 = "법령", EV = "평가";
+const RULE = {
+  home: [
+    ["조직·인사·급여·회계·물품 등 시설 운영에 필요한 규정", [L5, EV]],
+    ["입소정원 및 모집방법", [L5, EV], "온·오프라인 홍보 방법까지"],
+    ["입소계약에 관한 사항", [L5, EV], "계약기간, 계약목적, 입소보증금, 월이용료와 그 밖의 비용부담액, 신원인수인(보호자·보증인)의 권리·의무, 계약 해제, 입소보증금 반환"],
+    ["입소보증금·이용료 등 비용의 변경 방법과 절차", [L5, EV]],
+    ["서비스의 내용과 그 비용의 부담", [L5, EV]],
+    ["특별한 보호가 필요한 경우의 서비스 기준과 비용", [L5, EV]],
+    ["의료가 필요한 경우의 구체적인 처리 절차", [L5, EV]],
+    ["시설물 사용상의 주의사항", [L5, EV]],
+    ["서비스 제공자의 배상책임·면책 범위", [L5, EV]],
+    ["운영규정의 개정 방법과 절차", [L5, EV]],
+    ["운영위원회의 설치·운영", [L5, EV]]],
+  day: [
+    ["이용정원 및 모집방법", [L5, EV], "온·오프라인을 통한 기관·급여 종류 홍보"],
+    ["이용계약에 관한 사항", [L5, EV], "계약기간, 계약목적, 월이용료와 그 밖의 비용부담액, 신원인수인(보호자·보증인)의 권리·의무, 계약 해제"],
+    ["이용료 등 비용의 변경 방법과 절차", [L5, EV]],
+    ["서비스의 내용과 그 비용의 부담", [L5, EV]],
+    ["서비스 제공자의 배상책임·면책 범위", [L5, EV]],
+    ["운영규정의 개정 방법과 절차", [L5, EV]],
+    ["인력관리 규정", [EV], "채용, 복무, 승진, 상벌 등"],
+    ["보수", [EV], "임금, 퇴직금, 상여금 등"],
+    ["직원의 복리후생", [EV], "복지(포상, 휴가 등)"],
+    ["안전과 보건", [EV], "근골격계 질환·감염 예방, 건강검진"],
+    ["고충처리 절차", [EV]],
+    ["특별한 보호가 필요한 경우의 서비스 기준과 비용", [L5]],
+    ["의료가 필요한 경우의 구체적인 처리 절차", [L5]],
+    ["시설물 사용상의 주의사항", [L5]],
+    ["운영위원회의 설치·운영", [L5]],
+    ["그 밖에 운영에 필요한 중요한 사항", [L5]],
+    ["조직·인사·급여·회계·물품 등 시설 운영에 필요한 규정", [L5]]] };
+RULE.visit = RULE.day.map((r, i) => i === 0 ? ["이용자 모집방법", [L5, EV], "온·오프라인을 통한 기관·급여 종류 홍보 (이용정원은 주야간·단기만 해당)"] : r);
+RULE.tool = RULE.day.map((r) => [r[0], [L5], r[2]]).filter((r) => !/^(인력관리|보수|직원의 복리후생|안전과 보건|고충처리 절차)/.test(r[0]));
+RULE.tool[0] = ["이용자 모집방법", [L5], "이용정원은 주야간·단기만 해당"];
+const GUIDE10 = [
+  ["종사자 윤리지침", "수급자에 대한 윤리, 전문직으로서의 윤리", "특정 직종에만 해당하는 내용이면 인정되지 않음"],
+  ["성폭력 예방 및 대응지침", "성폭력 유형, 예방, 대응방법", "직원과 수급자 사이 상황이 있어야 함 · '직장 내 성희롱 예방지침'만 있으면 인정되지 않음"],
+  ["응급상황 대응지침", "응급상황 종류, 발생 시 대응방법"],
+  ["감염예방 및 관리지침", "감염 종류, 예방과 관리, 소독 종류와 실시 방법"],
+  ["치매예방 및 관리지침", "치매 종류, 증상, 예방, 관리 및 치료"],
+  ["욕창예방 및 관리지침", "욕창 발생 요인, 예방방법, 관리 및 치료"],
+  ["낙상예방 및 관리지침", "낙상 요인, 예방방법, 낙상 시 응급조치"],
+  ["노인인권보호지침", "노인 권리보호, 노인학대 유형, 학대 예방과 대응방법"],
+  ["근골격계질환 예방지침", ""],
+  ["개인정보보호지침", "수집·이용 목적, 수집 항목, 보유·이용 기간"],
+  ["「직원」 인권침해 대응지침", "수급자·가족의 폭언·폭행·상해, 성희롱·성폭력에 대한 대응방법, 급여 외 행위 요구에 대한 대응방법, 직원 인권침해 시 기관의 조치"],
+  ["고충처리지침", "접수 방법(익명이 보장되는 창구 포함), 처리 과정(접수·처리·결과 안내), 접수·처리 기한", "고충처리함을 현장에 두고 고충처리대장에 기록"]];
+const PLAN = [
+  ["g", "지정 신청용 사업계획서"],
+  ["p1", "제공할 서비스의 내용", "요양원: 의료기관과의 연계에 관한 사항 포함 (법령) · 재가: 사업 대상 포함 (법령)"],
+  ["p2", "그 지역의 수요 근거", "노인 인구, 치매 등 노인성질환 환자 수, 장기요양 수요 — 지정 심사 항목입니다. 숫자는 <a href=\"/biz\">무료 지역 요약</a>에서 확인"],
+  ["p3", "운영 계획", "운영 방침, 정원, 운영 시간, 이용 절차 — 운영규정과 내용이 맞아야 함"],
+  ["p4", "인력 확보 계획", "직종별 인원과 채용 시기 — 위 <a href=\"#calc\">기준 계산기</a>의 최소 인원 이상"],
+  ["p5", "직원 교육 계획", "운영규정·급여제공지침 교육 일정 (시·군·구에 따라 심사 점수로 보기도 함)"],
+  ["p6", "의료 연계 계획", "계약의사·협약 의료기관, 응급 시 이송 체계 (요양원은 필수 기재)"],
+  ["g", "지정 후 매년 세우는 연도별 사업계획 (공단 평가)"],
+  ["y1", "세 분야를 모두 포함", "기관운영(시설·설비 관리, 화재·소독, 행사 등) · 서비스 제공(수급자에게 주는 서비스·프로그램) · 직원관리(보수, 복지, 회의, 교육). 프로그램 계획만 있으면 인정되지 않음"],
+  ["y2", "사업마다 여섯 가지 기재", "세부사업명, 사업목표, 사업내용, 사업대상, 사업예산, 추진일정"],
+  ["y3", "기관 예산(총수입·총지출) 포함", ""],
+  ["y4", "연말에 추진 결과를 평가하고 다음 해 계획에 반영", "운영위원회·직원회의·외부 전문가 평가 등 기록을 남김"]];
+const WKEY = "cog_start_write";
+let wsaved = {}; try { wsaved = JSON.parse(localStorage.getItem(WKEY) || "{}"); } catch (e) {}
+function wdraw() {
+  const k = document.querySelector("input[name=wk]:checked").value, t = document.querySelector("input[name=wt]:checked").value;
+  const tag = (a) => a.map((x) => `<span class="tag" style="margin:0 0 0 4px;${x === EV ? "background:#e6f0ea;color:#2f6b4f" : "background:#f1ede4;color:#5d6a62"}">${x === EV ? "평가" : "법령"}</span>`).join("");
+  let rows = [], head = "", foot = "";
+  if (t === "rule") {
+    const L = RULE[k];
+    head = k === "home" ? "운영규정에 들어가야 할 <b>11개 항목</b>입니다. 공단 평가는 11개를 모두 갖추면 1점, 9~10개면 0.75점입니다."
+      : k === "tool" ? "복지용구도 재가노인복지시설이라 운영규정 기준(별표 10)이 적용됩니다."
+      : "<b>평가</b> 표시 11개는 공단 평가에서 보는 항목(모두 갖춰야 점수), <b>법령</b> 표시는 별표 10이 정한 항목입니다. 둘 다 넣어 두면 지정과 평가를 함께 준비할 수 있습니다.";
+    rows = L.map(([nm, tg, note], i) => ({ id: `r${i}`, html: `${esc(nm)}${tag(tg)}${note ? `<div class="law">${esc(note)}</div>` : ""}` }));
+    foot = "운영규정은 직원이 볼 수 있는 곳에 비치하고, 모든 직원에게 <b>연 1회 이상</b>(신규 직원은 급여 제공 시작 7일 이내) 교육하고 기록(교육일자·방법·강사·참석자 서명)을 남깁니다.";
+  } else if (t === "guide") {
+    if (k === "tool") { $("#wOut").innerHTML = `<p class="muted" style="margin:10px 0 0">복지용구는 급여제공지침 지표 대신 제품 관리·안내, 정기 방문 점검 등을 평가합니다. 평가 지표는 <a href="/biz/eval">평가 진단</a>에서 보실 수 있습니다.</p>`; return; }
+    const L = k === "home" ? [...GUIDE10, ["야간근무지침", "야간 점검 시간, 수급자 확인, 시설 안전 점검 등"]] : GUIDE10;
+    head = `공단 평가에서 마련·비치 여부를 보는 <b>${L.length}개 지침</b>과 각 지침에 꼭 들어갈 내용입니다.`;
+    rows = L.map(([nm, must, warn], i) => ({ id: `g${i}`, html: `${esc(nm)}${must ? `<div class="law">들어갈 내용: ${esc(must)}</div>` : ""}${warn ? `<div class="law" style="color:#b4432f">⚠ ${esc(warn)}</div>` : ""}` }));
+    foot = "지침은 기관 안에 비치하고, 모든 직원이 연 1회 이상 교육받아 주요 내용을 알고 있어야 합니다(평가 당일 직원 면담으로 확인).";
+  } else {
+    head = "지정 신청 때 내는 사업계획서와, 지정 후 해마다 세우는 사업계획(공단 평가 지표)을 함께 점검합니다.";
+    rows = PLAN.map(([id, nm, note]) => id === "g" ? { grp: nm } : { id, html: `${esc(nm)}${note ? `<div class="law">${note}</div>` : ""}` });
+    foot = "사업계획서의 지역 수요·운영 계획은 무료 <a href=\"/biz\">지역 요약</a>·<a href=\"/biz#simBox\">손익 모의계산</a> 숫자를 근거로 쓰시면 설득력이 높아집니다.";
+  }
+  const keys = rows.filter((r) => r.id).map((r) => `${k}:${t}:${r.id}`), done = keys.filter((x) => wsaved[x]).length;
+  $("#wOut").innerHTML = `<p class="muted" style="font-size:.9rem;margin:10px 0 0">${head}</p><div class="prog"><i style="width:${Math.round(done / keys.length * 100)}%"></i></div><p class="muted" style="font-size:.85rem;margin:4px 0 0">${done} / ${keys.length}개 확인</p>` +
+    `<ul class="chk">${rows.map((r) => { if (r.grp) return `</ul><p class="grp">${esc(r.grp)}</p><ul class="chk">`; const key = `${k}:${t}:${r.id}`; return `<li class="${wsaved[key] ? "done" : ""}"><input type="checkbox" data-wkey="${key}" id="w_${key}" ${wsaved[key] ? "checked" : ""}><label for="w_${key}"><span>${r.html}</span></label></li>`; }).join("")}</ul>` +
+    `<div class="note">${foot}</div>`;
+}
+document.addEventListener("change", (e) => {
+  if (e.target.name === "wk" || e.target.name === "wt") return wdraw();
+  const key = e.target.dataset && e.target.dataset.wkey; if (!key) return;
+  if (e.target.checked) wsaved[key] = 1; else delete wsaved[key];
+  try { localStorage.setItem(WKEY, JSON.stringify(wsaved)); } catch (er) {}
+  wdraw();
+});
+wdraw();
 </script>
 </body>
 </html>
