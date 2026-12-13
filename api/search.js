@@ -241,6 +241,16 @@ export default async function handler(req, res) {
     }
 
     // 2) 한 곳 또는 여러 곳(비교)
+    // 평가 진단 무료 미리보기: 같은 규모 전국 순위 · 실전판 지표 수 (공개 자료, 고른 기관 1곳만)
+    if (q.mode === "evalpeek") {
+      const x = parseId(q.id);
+      if (!x) return res.status(400).json({ 오류: "기관 번호가 올바르지 않습니다" });
+      const { evalPeek } = await import("../lib/evalreport.js");
+      const out = await evalPeek(x.sym, x.pttn);
+      if (!out) return res.status(404).json({ 오류: "기관을 찾지 못했습니다" });
+      res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+      return res.status(200).json(out);
+    }
     if (q.id || q.ids) {
       const ids = String(q.id || q.ids).split(",").map(parseId).filter(Boolean).slice(0, 5);
       if (!ids.length) return res.status(400).json({ 오류: "기관 번호가 올바르지 않습니다" });
