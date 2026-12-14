@@ -178,7 +178,8 @@ b.onclick=function(){fetch("/api/config").then(function(r){return r.json();}).th
 
     const crumbs = [{ nm: "케어온길", href: "/" }, { nm: "지역별 현황", href: "/area" }, { nm: sidoNm || "시·도", href: `/area/${r.sido_cd}` },
       ...(sggNm ? [{ nm: `${sggNm} ${KN}`, href: `/area/${r.sido_cd}/${r.sgg_cd}/${r.kind}` }] : []), { nm: r.name, href: canonical }];
-    return send(res, 200, page({ title, desc, canonical, crumbs, body: h + shareJs, ld2, robots: stale ? "noindex" : null }));
+    // 기관 페이지는 1시간마다 새로 만듦 (관리자 '기관 안내'가 늦어도 1시간 안에 보이게)
+    return send(res, 200, page({ title, desc, canonical, crumbs, body: h + shareJs, ld2, robots: stale ? "noindex" : null }), "public, s-maxage=3600, stale-while-revalidate=86400");
   } catch (e) {
     return send(res, 500, page({ title: "잠시 후 다시 시도해 주세요 | 케어온길", desc: "", canonical: "/area", robots: "noindex", crumbs: [{ nm: "케어온길", href: "/" }], body: `<div class="panel"><h1>잠시 후 다시 시도해 주세요</h1><p class="muted">${esc(e.message).slice(0, 120)}</p></div>` }), false);
   }

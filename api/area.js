@@ -106,7 +106,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : ""}<link rel="icon" href
 
 export function send(res, code, html, cache = true) {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.setHeader("Cache-Control", cache ? "public, s-maxage=86400, stale-while-revalidate=604800" : "no-store");
+  res.setHeader("Cache-Control", typeof cache === "string" ? cache : cache ? "public, s-maxage=86400, stale-while-revalidate=604800" : "no-store");
   return res.status(code).send(html);
 }
 const notFound = (res, msg) => send(res, 404, page({ title: "찾을 수 없는 지역입니다 | 케어온길", desc: msg, canonical: "/area", crumbs: [{ nm: "지역별 현황", href: "/area" }], body: `<div class="panel"><h1>찾을 수 없는 페이지입니다</h1><p>${esc(msg)}</p><p><a class="btn pri" href="/area">지역별 현황 처음으로</a></p></div>` }), false);
