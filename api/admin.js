@@ -9,6 +9,8 @@
 //  POST /api/admin {action:"silverApprove", id}   → 실버타운 시설이 보낸 정보 승인 → 공개 (silver_facilities.info)
 //  POST /api/admin {action:"silverReject", id}    → 실버타운 시설이 보낸 정보 반려
 //  POST /api/admin {action:"fbDone"|"fbUndo", id} → 의견함 처리 완료 / 되돌리기
+//  POST /api/admin {action:"noteSave", sym, addr, note, memo} → 기관 안내 붙이기 (inst_notes, 기관기호 단위)
+//  POST /api/admin {action:"noteDel", sym}      → 기관 안내 지우기
 //  GET  /api/admin?code=..&state=..               → (카카오가 돌려보내는 주소) 알림 연결 마무리
 import crypto from "node:crypto";
 import { sb, kvGet, kvSet, SB_URL, SB_KEY } from "../lib/db.js";
@@ -57,7 +59,14 @@ export default async function handler(req, res) {
       } catch (e) { visits = { err: e.message }; }
       let feedback = [];
       try { feedback = await sb("site_feedback?select=id,created_at,source,page,urgent,summary,body,contact,status&order=created_at.desc&limit=100"); } catch (e) { feedback = { err: e.message }; }
-      return res.status(200).json({ visits, feedback, rows: rows.map((r) => ({ ...r, product_nm: PRODUCTS[r.product]?.nm, kind_nm: KIND_NM[r.kind] })), silver, kakao: await kakao.status().catch((e) => ({ connected: false, err: e.message })) });
+      let notes = [];
+      try {
+        notes = await sb("inst_notes?select=sym,addr,note,memo,updated_at&order=updated_at.desc&limit=200");
+        const syms = notes.map((n) => n.sym).filter((x) => /^\d+$/.test(x));
+        const nm = syms.length ? await sb(`ltc_insts?select=sym,pttn,name,addr&sym=in.(${syms.join(",")})&limit=1000`) : [];
+        notes = notes.map((n) => ({ ...n, insts: nm.filter((x) => x.sym === n.sym) }));
+      } catch (e) { notes = { err: e.message }; }
+      return res.status(200).json({ notes, visits, feedback, rows: rows.map((r) => ({ ...r, product_nm: PRODUCTS[r.product]?.nm, kind_nm: KIND_NM[r.kind] })), silver, kakao: await kakao.status().catch((e) => ({ connected: false, err: e.message })) });
     }
     if (req.method !== "POST") return res.status(405).end();
     const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
@@ -76,6 +85,18 @@ export default async function handler(req, res) {
       if (!/^\d{1,12}$/.test(id)) return res.status(400).json({ 오류: "의견 번호가 올바르지 않습니다" });
       await sb(`site_feedback?id=eq.${id}`, { method: "PATCH", body: { status: b.action === "fbDone" ? "done" : "new" }, prefer: "return=minimal" });
       return res.status(200).json({ ok: true });
+    }
+    if (b.action === "noteSave" || b.action === "noteDel") {
+      const sym = (String(b.sym || "").match(/(\d{5,15})/) || [])[1];
+      if (!sym) return res.status(400).json({ 오류: "기관기호(숫자) 또는 기관 페이지 주소를 넣어 주세요" });
+      if (b.action === "noteDel") { await sb(`inst_notes?sym=eq.${sym}`, { method: "DELETE", prefer: "return=minimal" }); return res.status(200).json({ ok: true }); }
+      const [hit] = await sb(`ltc_insts?select=sym&sym=eq.${sym}&limit=1`);
+      if (!hit) return res.status(404).json({ 오류: `기관기호 ${sym}인 기관을 찾지 못했습니다` });
+      const clean = (v, n) => String(v || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, n) || null;
+      const row = { sym, addr: clean(b.addr, 200), note: clean(b.note, 500), memo: clean(b.memo, 200), updated_at: new Date().toISOString() };
+      if (!row.addr && !row.note) return res.status(400).json({ 오류: "확인 주소나 안내 문구 중 하나는 넣어 주세요" });
+      await sb("inst_notes?on_conflict=sym", { method: "POST", body: row, prefer: "resolution=merge-duplicates,return=minimal" });
+      return res.status(200).json({ ok: true, sym });
     }
     if (b.action === "silverApprove" || b.action === "silverReject") {
       const id = String(b.id || "");

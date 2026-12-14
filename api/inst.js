@@ -58,12 +58,20 @@ export default async function handler(req, res) {
     const [r] = await sb(`ltc_insts?select=${COLS}&sym=eq.${m[1]}&pttn=eq.${m[2]}&limit=1`);
     if (!r || !AREA_KINDS[r.kind]) return gone(res);
     const KN = AREA_KINDS[r.kind], subNm = SUB[r.pttn] || null, stay = STAY.includes(r.kind);
-    const [[reg], evals, peers, units] = await Promise.all([
+    const [[reg], evals, peers, units, [note]] = await Promise.all([
       sb(`sgg_names?select=sido_nm,sgg_nm&sido_cd=eq.${r.sido_cd}&sgg_cd=eq.${r.sgg_cd}&limit=1`).catch(() => [{}]),
       sb(`ltc_evals?select=round,etype,eval_date,grade,score&sym=eq.${r.sym}&kind=eq.${r.kind}&order=eval_date.desc&limit=8`).catch(() => []),
       sb(`ltc_insts?select=sym,pttn,name,capacity,now_m,now_f,wait_m,wait_f,eval_grade,cw:staff->${encodeURIComponent("요양보호사")}&sido_cd=eq.${r.sido_cd}&sgg_cd=eq.${r.sgg_cd}&kind=eq.${r.kind}&order=${stay ? "capacity.desc.nullslast," : ""}name.asc&limit=300`).catch(() => []),
       r.kind === "home" || r.kind === "daycare" ? sb(`ltc_insts?select=pttn&kind=eq.unit&sym=eq.${r.sym}`).catch(() => []) : [],
+      sb(`inst_notes?select=addr,note,updated_at&sym=eq.${r.sym}&limit=1`).catch(() => []),
     ]);
+    // 기관이 직접 알려 준 주소·안내 (관리자 화면 '기관 안내 붙이기'). 공단 자료가 바뀔 때까지 우선 표시
+    const regAddr = r.addr;
+    if (note?.addr) { r.addr = note.addr; r.addr_detail = null; }
+    const noteDay = note ? String(note.updated_at || "").slice(0, 10) : "";
+    const sameAddr = (x, y) => String(x || "").replace(/\(.*?\)/g, "").replace(/\s+/g, "") === String(y || "").replace(/\(.*?\)/g, "").replace(/\s+/g, "");
+    const addrDiff = note?.addr && !sameAddr(note.addr, regAddr);
+    const noteBox = note && (note.note || addrDiff) ? `<div class="signal" style="margin-top:10px;background:#eef6f0;border-color:#cfe3d6;color:#1f3b2d">📢 <b>기관 확인 안내</b>${noteDay ? ` <span class="muted">(${noteDay})</span>` : ""}${note.note ? `<br>${esc(note.note)}` : ""}${addrDiff ? `<br><span class="muted">주소는 기관이 직접 확인해 알려 주신 주소입니다. 공단 등록 주소: ${esc(regAddr || "–")}</span>` : ""}</div>` : "";
     const sidoNm = reg?.sido_nm || "", sggNm = reg?.sgg_nm && reg.sgg_nm !== sidoNm ? reg.sgg_nm : "";
     const place = [sidoNm, sggNm].filter(Boolean).join(" ");
     const now = sum(r.now_m, r.now_f), wait = sum(r.wait_m, r.wait_f);
@@ -90,6 +98,7 @@ export default async function handler(req, res) {
 
     let h = `<div class="panel"><p style="margin:0 0 6px"><span class="badge">${esc(KN)}</span>${subNm ? `<span class="badge">${esc(subNm)}</span>` : ""}${dem ? `<span class="badge">치매전담실 ${dem}곳</span>` : ""}${grade ? `<span class="badge">기관평가 ${grade}${r.eval_year ? ` (${r.eval_year})` : ""}</span>` : ""}</p>
       <h1>${esc(r.name)}</h1><p class="muted" style="margin:0">${esc(r.addr || place)}${r.addr_detail ? ` ${esc(r.addr_detail)}` : ""}</p>
+      ${noteBox}
       ${stale ? `<p class="signal" style="margin-top:10px">최근 공단 기관 목록에서 확인되지 않은 기관입니다. 운영 여부를 기관이나 공단에 꼭 확인해 주세요.</p>` : ""}
       <div class="btns">${r.tel ? `<a class="btn pri" href="tel:${esc(r.tel.replace(/[^\d-]/g, ""))}">📞 ${esc(r.tel)}</a>` : ""}<a class="btn" href="${esc(compare)}">케어온길에서 비교하기</a>${r.addr ? `<a class="btn" href="https://map.kakao.com/link/search/${encodeURIComponent(r.addr)}" target="_blank" rel="noopener">지도 보기</a>` : ""}${site(r.homepage) ? `<a class="btn" href="${esc(site(r.homepage))}" target="_blank" rel="noopener nofollow">홈페이지</a>` : ""}<button class="btn" type="button" id="kshare" style="background:#fee500;border-color:#fee500;color:#191919;cursor:pointer;font:inherit;font-weight:600">카카오톡으로 공유</button></div></div>`;
     // 공유: 카카오톡(키는 /api/config) → 안 되면 휴대폰 공유 창 → 링크 복사

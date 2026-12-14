@@ -262,6 +262,9 @@ export default async function handler(req, res) {
         if (!rows[0]) return res.status(404).json({ 오류: "기관을 찾지 못했습니다" });
         // 평가 이력 (국민건강보험공단 정기·수시평가)
         const r = rows[0];
+        const { data: [nt] = [] } = await sb(`inst_notes?select=addr,note,updated_at&sym=eq.${r.sym}&limit=1`).catch(() => ({ data: [] }));
+        if (nt?.addr) { r.addr_reg = r.addr; r.addr = nt.addr; r.addr_detail = null; }
+        if (nt) r.inst_note = { note: nt.note || null, addr: nt.addr || null, day: String(nt.updated_at || "").slice(0, 10) };
         const [{ data: ev }, peer] = await Promise.all([
           sb(`ltc_evals?select=round,etype,eval_date,grade,score,size,areas&sym=eq.${r.sym}&kind=eq.${r.kind}&order=eval_date.desc`).catch(() => ({ data: [] })),
           r.cw_per != null ? peerStaff(r).catch(() => null) : null]);
