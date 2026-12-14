@@ -44,7 +44,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":
 const won = (n) => Number(n).toLocaleString("ko-KR") + "원";
 const ST = { requested: "결제·입금 대기", paid: "결제 완료 · 발행 대기", done: "발행 완료", canceled: "취소" };
 let lastKakao = {};
-let code = localStorage.getItem("cog_admin") || sessionStorage.getItem("cog_admin") || "", rows = [], tab = "requested", seen = null, timer, silver = [], feedback = [], fbAll = false, visits = [];
+let code = localStorage.getItem("cog_admin") || sessionStorage.getItem("cog_admin") || "", rows = [], tab = "requested", seen = null, timer, silver = [], feedback = [], notes = [], fbAll = false, visits = [];
 const SI = [["monthly","매월 비용"],["rooms","1인실·2인실"],["meals","식사"],["cleaning","청소·세탁"],["health","건강관리"],["care","거동 불편 시"],["entry","입주 조건"],["refund","보증금 반환"]];
 
 async function call(method, body) {
@@ -82,6 +82,7 @@ function draw(kakao) {
     <br><span class="kv">브라우저 알림: <button id="bn">이 화면에서 알림 받기</button> (관리자 화면을 열어 두면 1분마다 새 신청을 확인합니다)</span></div>
   ${fbCard()}
   ${silverCard()}
+  ${noteCard()}
   <div class="tabs">${[["requested", `처리 대기 ${nReq}`], ["done", "발행 완료"], ["canceled", "취소"], ["all", "전체"]].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join(" ")} <button id="rf">새로 고침</button></div>
   ${list.length ? list.map((o) => `<div class="o ${o.status === "requested" || o.status === "paid" ? "new" : ""}">
     <h3>${esc(o.no)} · ${esc(o.product_nm)} <span class="chip ${o.status}">${ST[o.status]}</span></h3>
@@ -142,15 +143,32 @@ function silverCard() {
       <table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:.9rem">${SI.filter(([k]) => r.info[k]).map(([k, l]) => `<tr><th style="text-align:left;width:22%;vertical-align:top;padding:4px">${l}</th><td style="padding:4px"><b>${esc(r.info[k])}</b>${old[k] ? `<br><span class="kv">지금: ${esc(old[k])}</span>` : ""}</td></tr>`).join("")}</table>
       <div class="acts"><button class="pri" data-sa="silverApprove" data-id="${r.id}">승인 → 공개</button><button class="warn" data-sa="silverReject" data-id="${r.id}">반려</button></div></div>`; }).join("")}</div>`;
 }
+function noteCard() {
+  if (!Array.isArray(notes)) return `<div class="card err">기관 안내를 불러오지 못했습니다: ${esc(notes.err || "")} (SQL로 inst_notes 표를 만드셨는지 확인해 주세요)</div>`;
+  return `<div class="card"><b>🏷️ 기관 안내 붙이기</b> <span class="kv">기관이 주소·정보 수정을 요청했는데 공단 자료가 아직 바뀌지 않았을 때 씁니다. 기관 상세 페이지와 검색 결과에 '기관 확인 안내'로 표시되고, 같은 기관기호의 모든 급여 종류에 함께 붙습니다. 공단 자료가 바뀌면 지워 주세요.</span>
+    <div style="display:grid;gap:6px;margin-top:8px">
+      <input id="nSym" placeholder="기관 페이지 주소 또는 기관기호 (예: careongil.kr/inst/24136001336-B01)">
+      <input id="nAddr" placeholder="기관이 확인해 준 주소 (선택) — 예: 경기도 남양주시 오남읍 양지로290번길 25-11">
+      <input id="nNote" placeholder="안내 문구 (선택, 500자) — 예: 교통안내의 '25-1'은 '25-11'의 오기입니다.">
+      <input id="nMemo" placeholder="관리 메모 (공개 안 됨) — 예: 12/14 센터 요청, 공단 수정 안내함">
+      <div><button class="pri" id="nSave">저장</button> <span class="kv" id="nMsg"></span></div>
+    </div>
+    ${notes.length ? notes.map((n) => `<div class="o"><h3>${esc((n.insts[0] || {}).name || "기관기호 " + n.sym)} <span class="kv">${esc(n.sym)} · ${new Date(n.updated_at).toLocaleString("ko-KR")}</span></h3>
+      ${n.addr ? `<div>확인 주소: <b>${esc(n.addr)}</b> <span class="kv">(공단: ${esc((n.insts[0] || {}).addr || "–")})</span></div>` : ""}
+      ${n.note ? `<div>안내: ${esc(n.note)}</div>` : ""}${n.memo ? `<div class="kv">메모: ${esc(n.memo)}</div>` : ""}
+      <div class="acts">${n.insts.map((x) => `<a href="/inst/${x.sym}-${x.pttn}" target="_blank"><button>${esc(x.pttn)} 페이지</button></a>`).join("")}<button data-nedit="${esc(n.sym)}">고치기</button><button class="warn" data-ndel="${esc(n.sym)}">지우기</button></div></div>`).join("") : `<p class="kv" style="margin:8px 0 0">붙여 둔 안내가 없습니다.</p>`}</div>`;
+}
 async function load() {
   if (!code) return login();
   try {
     const j = await call("GET");
-    rows = j.rows; silver = j.silver || []; feedback = j.feedback || []; visits = j.visits || [];
+    rows = j.rows; silver = j.silver || []; notes = j.notes || []; feedback = j.feedback || []; visits = j.visits || [];
     const ids = new Set(rows.filter((o) => o.status === "requested" || o.status === "paid").map((o) => o.no));
     if (seen) { const fresh = [...ids].filter((x) => !seen.has(x)); if (fresh.length && "Notification" in window && Notification.permission === "granted") new Notification("케어온길 새 리포트 신청", { body: `${fresh.length}건이 들어왔습니다` }); }
     seen = ids;
-    lastKakao = j.kakao; draw(j.kakao);
+    lastKakao = j.kakao;
+    // 기관 안내를 입력하는 중이면 화면을 다시 그리지 않음 (1분 자동 새로 고침에 입력이 지워지지 않게)
+    if (!["nSym", "nAddr", "nNote", "nMemo"].some((id) => ($("#" + id) || {}).value)) draw(j.kakao);
   } catch (e) { if (e.message !== "403") $("#app").innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   clearTimeout(timer); timer = setTimeout(load, 60000);
 }
@@ -163,6 +181,13 @@ document.addEventListener("click", async (e) => {
   if (b.id === "bn") { if ("Notification" in window) await Notification.requestPermission(); b.textContent = Notification.permission === "granted" ? "켜짐" : "브라우저에서 허용해 주세요"; return; }
   if (b.id === "kc") { try { location.href = (await call("POST", { action: "kakaoUrl" })).url; } catch (er) { $("#km").textContent = er.message; } return; }
   if (b.id === "kt") { try { await call("POST", { action: "kakaoTest" }); $("#km").textContent = "보냈습니다. 카톡 '나와의 채팅'을 확인하세요."; } catch (er) { $("#km").textContent = er.message; } return; }
+  if (b.id === "nSave") {
+    b.disabled = true; $("#nMsg").textContent = "저장하는 중…";
+    try { const j = await call("POST", { action: "noteSave", sym: $("#nSym").value, addr: $("#nAddr").value, note: $("#nNote").value, memo: $("#nMemo").value }); ["nSym", "nAddr", "nNote", "nMemo"].forEach((id) => { $("#" + id).value = ""; }); $("#nMsg").textContent = `저장했습니다 (${j.sym}).`; setTimeout(load, 1200); }
+    catch (er) { $("#nMsg").textContent = er.message; b.disabled = false; } return;
+  }
+  if (b.dataset.nedit) { const n = notes.find((x) => x.sym === b.dataset.nedit); if (n) { $("#nSym").value = n.sym; $("#nAddr").value = n.addr || ""; $("#nNote").value = n.note || ""; $("#nMemo").value = n.memo || ""; $("#nSym").scrollIntoView({ block: "center" }); } return; }
+  if (b.dataset.ndel) { if (!confirm("이 기관 안내를 지울까요? 기관 페이지에서 바로 사라집니다.")) return; b.disabled = true; try { await call("POST", { action: "noteDel", sym: b.dataset.ndel }); } catch (er) { alert(er.message); } return load(); }
   if (b.dataset.sa) {
     if (!confirm(b.dataset.sa === "silverApprove" ? "이 내용을 '시설 제공 정보'로 공개할까요?" : "이 요청을 반려할까요?")) return;
     b.disabled = true;
