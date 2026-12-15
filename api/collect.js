@@ -41,7 +41,10 @@ export default async function handler(req, res) {
     if (q.mode === "list") {
       const st = await getState("list");
       if (st.day === today() && st.done) return res.status(200).json({ 목록: "오늘 이미 끝남", ...st });
-      let s = st.day === today() ? st : { day: today(), i: 0, page: 1, got: 0, saved: 0, done: false };
+      // 날짜가 바뀌어도 어제 한 바퀴를 다 못 돌았으면 멈춘 곳부터 이어서 돎 (처음부터 다시 하면 뒤쪽 시·도가 영영 갱신되지 않음)
+      let s = st.day === today() ? st
+        : (st.day && !st.done && st.i < SIDOS.length) ? { ...st, day: today(), from: st.from || st.day, lastErr: undefined }
+        : { day: today(), from: today(), i: 0, page: 1, got: 0, saved: 0, done: false };
       let busy = 0;
       while (left() > 8000 && s.i < SIDOS.length) {
         let page;
