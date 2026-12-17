@@ -52,7 +52,12 @@ export default async function handler(req, res) {
         catch (e) {
           // 상세 수집과 겹쳐 초당 한도에 걸리면 잠깐 쉬었다가 같은 쪽을 다시 받음 (오늘 한도 초과 등은 멈춤)
           if (/초당/.test(e.message) && ++busy <= 6 && left() > 12000) { await new Promise((r) => setTimeout(r, 3000)); continue; }
-          s.lastErr = e.message.slice(0, 120); await setState("list", s);
+          // 같은 쪽에서 3번(약 15분) 연속 막히면 그 쪽은 건너뛰고 다음 시·도로 (한 곳에 걸려 뒤쪽 지역이 영영 갱신되지 않는 일 방지)
+          const key = `${SIDOS[s.i]}:${s.page}`;
+          s.fail = s.failAt === key ? (s.fail || 0) + 1 : 1; s.failAt = key;
+          s.lastErr = e.message.slice(0, 120);
+          if (s.fail >= 3) { s.skipped = [...(s.skipped || []), key].slice(-20); s.i++; s.page = 1; s.got = 0; s.fail = 0; s.failAt = null; busy = 0; await setState("list", s); continue; }
+          await setState("list", s);
           return res.status(200).json({ 목록: "잠시 멈춤 — 조금 뒤 다시 불러 주시면 이어서 받습니다", ...s, 다음시도: SIDOS[s.i] || null });
         }
         const { total, rows } = page;
